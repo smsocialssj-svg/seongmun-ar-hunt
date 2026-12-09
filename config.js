@@ -22,7 +22,7 @@ window.SEONGMUN_CONFIG = {
     //   - 기본값 '/api/seongmun-sync' (로컬 서버 + Cloudflare 무료 터널 또는 Netlify)
     //   - GitHub Pages 등 무료 정적 호스팅 + 구글 앱스 스크립트(GAS) 조합 사용 시
     //     아래를 GAS 웹앱 배포 주소('https://script.google.com/macros/s/.../exec')로 바꾸세요!
-    apiUrl: '/api/seongmun-sync'
+    apiUrl: 'https://script.google.com/macros/s/AKfycbyk-4ha0F2ehmHGbady-XLgDPJnoGY73gOGfBkxajmO7OSEx7Adb-DbqxMIC94Z210H1Q/exec'
   },
 
   // 조 편성 기본 색상 & 이름
