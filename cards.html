@@ -59,6 +59,8 @@
         <p class="text-xs text-slate-300">미션별 화풍 일러스트(행성·단어책·OX방패·보물지도 등)로 은근한 힌트를 주고, 우측 하단 구석에 소형 QR을 배치했습니다.</p>
       </div>
       <div class="flex flex-wrap items-center gap-2">
+        <a href="./index.html" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-sky-200 text-xs font-black border border-sky-400/50">🏠 홈</a>
+        <a href="./admin.html" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold border border-slate-600">🎛️ 콘솔</a>
         <button data-mode="quick" class="mode-btn px-3.5 py-2 rounded-xl bg-amber-400 text-slate-950 text-xs font-black">⚡ 시연용 퀵 세트 (12장+장소3)</button>
         <button data-mode="all50" class="mode-btn px-3.5 py-2 rounded-xl bg-slate-800 text-slate-200 text-xs font-bold border border-slate-600">🃏 50장 전체 일러스트 카드</button>
         <button data-mode="locations" class="mode-btn px-3.5 py-2 rounded-xl bg-slate-800 text-slate-200 text-xs font-bold border border-slate-600">🏫 8대 특별실 체크포인트 QR</button>
@@ -282,6 +284,34 @@
           };
         }
 
+        // 6-B) AR 슈팅 → 사이버 홀로그램 드론 & 레이저 조준 화풍!
+        if (card.type === 'ar_shooting') {
+          return {
+            tag: 'AR SHOOTING',
+            subtitle: '홀로그램 드론 사격',
+            bgCss: 'linear-gradient(145deg, #081226 0%, #164e63 52%, #0f172a 100%)',
+            accent: '#22d3ee',
+            badgeBg: 'rgba(8,145,178,0.95)',
+            svg: `
+              <svg viewBox="0 0 240 160" class="w-full h-full">
+                <!-- 사이버 레이저 빔 -->
+                <line x1="20" y1="152" x2="112" y2="74" stroke="#22d3ee" stroke-width="5" stroke-opacity="0.35" stroke-linecap="round"/>
+                <line x1="20" y1="152" x2="112" y2="74" stroke="#ecfeff" stroke-width="2" stroke-linecap="round"/>
+                <line x1="220" y1="152" x2="128" y2="74" stroke="#f43f5e" stroke-width="5" stroke-opacity="0.35" stroke-linecap="round"/>
+                <line x1="220" y1="152" x2="128" y2="74" stroke="#ffe4e6" stroke-width="2" stroke-linecap="round"/>
+                <!-- 중앙 비행 드론 코어 (육각형 홀로그램) -->
+                <polygon points="120,28 156,48 156,92 120,112 84,92 84,48" fill="#0e7490" fill-opacity="0.38" stroke="#22d3ee" stroke-width="3.5"/>
+                <polygon points="120,42 142,55 142,85 120,98 98,85 98,55" fill="#164e63" stroke="#67e8f9" stroke-width="2"/>
+                <circle cx="120" cy="70" r="11" fill="#fde047" stroke="#ffffff" stroke-width="2"/>
+                <!-- 외곽 락온 조준 브래킷 -->
+                <path d="M62 42 V24 H80 M178 42 V24 H160 M62 98 V116 H80 M178 98 V116 H160" fill="none" stroke="#facc15" stroke-width="3.5" stroke-linecap="round"/>
+                <!-- 드론 날개 LED -->
+                <line x1="56" y1="70" x2="80" y2="70" stroke="#38bdf8" stroke-width="4" stroke-linecap="round"/>
+                <line x1="160" y1="70" x2="184" y2="70" stroke="#38bdf8" stroke-width="4" stroke-linecap="round"/>
+              </svg>`
+          };
+        }
+
         // 7) 영단어 스크램블 또는 영어 퀴즈 → 펼쳐진 영어 단어책 화풍!
         const subj = String(card.subject || '');
         if (card.type === 'ar_scramble' || subj.includes('영어')) {
@@ -485,7 +515,8 @@
           quiz: '교과·상식 퀴즈',
           relay: '🏃‍♂️ 특별실 릴레이',
           ar_shake: '⚡ AR 흔들기',
-          ar_timing: '🎯 AR 타이밍',
+          ar_timing: '🔭 AR 타이밍',
+          ar_shooting: '🎯 AR 슈팅',
           ar_scramble: '📖 AR 영단어',
           joker: '🃏 조커 타로퀘스트',
           chance: '🎁 보물상자/지도',

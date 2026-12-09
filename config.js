@@ -192,11 +192,11 @@ window.SEONGMUN_CONFIG = {
       targetHits: 14
     },
     {
-      id: 'SM-02', letter: 'B', type: 'quiz', themeIcon: '🔬', themeName: '생명 과학', demoQuick: false,
-      subject: '중1 과학',
-      question: '생물을 이루는 구조적·기능적 기본 단위는 무엇일까요?',
-      choices: ['세포 (Cell)', '분자 (Molecule)', '화석 (Fossil)', '지각 (Crust)'],
-      answer: 0
+      id: 'SM-02', letter: 'B', type: 'ar_shooting', themeIcon: '🎯', themeName: '드론 슈팅', demoQuick: true,
+      title: 'AR 홀로그램 드론 요격',
+      desc: '카메라 공간에 나타난 에너지 드론 7기를 레이저로 요격하세요! 붉은 방해 드론은 피하세요!',
+      targetKills: 7,
+      timeLimit: 20
     },
     {
       id: 'SM-03', letter: 'C', type: 'relay', locationId: 'LOC-CHP', themeIcon: '🕊️', themeName: '성문 릴레이', demoQuick: false,
@@ -222,11 +222,11 @@ window.SEONGMUN_CONFIG = {
       answer: 1
     },
     {
-      id: 'SM-07', letter: 'G', type: 'quiz', themeIcon: '🍎', themeName: '힘과 운동', demoQuick: false,
-      subject: '중1 과학',
-      question: '지구가 물체를 중심 방향으로 끌어당기는 힘(Gravity)을 무엇이라 할까요?',
-      choices: ['마찰력', '부력', '중력', '탄성력'],
-      answer: 2
+      id: 'SM-07', letter: 'G', type: 'ar_shooting', themeIcon: '🛸', themeName: '우주 슈팅', demoQuick: false,
+      title: 'AR 중력 코어 슈팅',
+      desc: '떠다니는 AR 중력 코어 7기를 정밀 사격해 알파벳 G를 해금하세요!',
+      targetKills: 7,
+      timeLimit: 20
     },
     {
       id: 'SM-08', letter: 'H', type: 'quiz', themeIcon: '💧', themeName: '화학 기초', demoQuick: true,
@@ -278,11 +278,11 @@ window.SEONGMUN_CONFIG = {
       targetHits: 12
     },
     {
-      id: 'SM-16', letter: 'P', type: 'ar_scramble', themeIcon: '🌱', themeName: '식물 암호', demoQuick: false,
-      title: 'AR 영단어 암호 해독',
-      desc: '흩어진 철자를 순서대로 눌러 "식물"을 뜻하는 영단어를 완성하세요!',
-      word: 'PLANT',
-      meaning: '식물'
+      id: 'SM-16', letter: 'P', type: 'ar_shooting', themeIcon: '🔫', themeName: '레이저 슈팅', demoQuick: false,
+      title: 'AR 플라즈마 타겟 슈팅',
+      desc: '이동하는 플라즈마 타겟 8기를 제한 시간 안에 레이저로 격파하세요!',
+      targetKills: 8,
+      timeLimit: 22
     },
     {
       id: 'SM-17', letter: 'Q', type: 'quiz', themeIcon: '📐', themeName: '수학 퀴즈', demoQuick: false,
