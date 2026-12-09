@@ -1388,6 +1388,89 @@
           return;
         }
 
+        // 5-C3) AR 수학 IQ 사칙연산 4·5·6자리 숫자 암호 해독기!
+        if (card.type === 'ar_math_code') {
+          const expected = String(card.answer || '').trim();
+          const digits = expected.length;
+          let typed = '';
+          let showHint = false;
+          let errMsg = '';
+
+          function renderMathCode() {
+            const slots = Array.from({ length: digits }, (_, i) => {
+              const ch = typed[i] || '';
+              return `<div class="w-10 h-12 sm:w-11 sm:h-13 rounded-xl border-2 flex items-center justify-center text-xl font-mono font-black ${ch ? 'bg-amber-400/20 border-amber-400 text-amber-200' : 'bg-slate-950 border-slate-700 text-slate-600'}">${ch || '·'}</div>`;
+            }).join('');
+
+            showMissionModal(`
+              <div class="space-y-3">
+                <div class="flex items-center justify-between">
+                  <span class="px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-300 text-xs font-black">🔢 ${card.subject}</span>
+                  <span class="text-xs font-black text-sky-300">보상: [${card.letter}] ∞</span>
+                </div>
+                <h3 class="title-font text-xl text-white text-center">${card.title}</h3>
+                <!-- 규칙 예시 배열 박스 -->
+                <div class="p-3.5 rounded-2xl bg-slate-950 border border-amber-400/40 space-y-1.5 text-center font-mono">
+                  ${(card.examples || []).map((ex) => `<div class="text-sm font-black text-sky-200 tracking-wider">${ex}</div>`).join('')}
+                  <div class="pt-1.5 mt-1.5 border-t border-slate-800 text-base font-black text-amber-300 tracking-wider">${card.prompt}</div>
+                </div>
+                <!-- 입력 자릿수 슬롯 -->
+                <div class="flex items-center justify-center gap-1.5 py-1">${slots}</div>
+                ${errMsg ? `<div class="text-center text-xs font-black text-rose-300">${errMsg}</div>` : ''}
+                ${showHint ? `<div class="p-2.5 rounded-xl bg-sky-500/15 border border-sky-400/40 text-xs text-sky-200 leading-relaxed">${card.hint}</div>` : ''}
+                <!-- 디지털 숫자 키패드 -->
+                <div class="grid grid-cols-3 gap-1.5">
+                  ${['1','2','3','4','5','6','7','8','9','⌫','0','확인'].map((k) => {
+                    const cls = k === '확인'
+                      ? 'bg-emerald-500 text-slate-950 font-black'
+                      : k === '⌫'
+                        ? 'bg-rose-500/25 border border-rose-400/50 text-rose-200 font-black'
+                        : 'bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white font-black';
+                    return `<button data-k="${k}" class="mc-key py-2.5 rounded-xl text-base active:scale-95 ${cls}">${k}</button>`;
+                  }).join('')}
+                </div>
+                <div class="flex items-center justify-between pt-1">
+                  <button id="mc-hint" class="text-xs font-bold text-amber-300 underline">💡 규칙 힌트 보기</button>
+                  <button id="m-close" class="text-xs text-slate-400">닫기</button>
+                </div>
+              </div>
+            `, 'border-amber-400/80');
+
+            $('m-close').onclick = closeMissionModal;
+            $('mc-hint').onclick = () => { showHint = true; renderMathCode(); };
+            document.querySelectorAll('.mc-key').forEach((btn) => {
+              btn.onclick = async () => {
+                const k = btn.dataset.k;
+                errMsg = '';
+                if (k === '⌫') {
+                  typed = typed.slice(0, -1);
+                  playTone([320], 0.04);
+                  renderMathCode();
+                } else if (k === '확인') {
+                  if (typed === expected) {
+                    playTone([523, 659, 784, 1046, 1318], 0.15);
+                    doVibrate([30, 30, 60]);
+                    await sendTeamEvent('unlock_letter', { letter: card.letter, cardId: card.id, points: 30 });
+                    showUnlockSuccess(card.letter, `🔢 ${digits}자리 IQ 사칙연산 암호 (${expected}) 해독 성공!`);
+                  } else {
+                    playTone([200, 140], 0.15, 'sawtooth');
+                    doVibrate(45);
+                    errMsg = `❌ 암호가 맞지 않습니다! (${digits}자리 규칙을 다시 확인해 보세요)`;
+                    typed = '';
+                    renderMathCode();
+                  }
+                } else if (typed.length < digits) {
+                  typed += k;
+                  playTone([580 + typed.length * 45], 0.04);
+                  renderMathCode();
+                }
+              };
+            });
+          }
+          renderMathCode();
+          return;
+        }
+
         // 5-D) AR 영단어 스크램블 미션
         if (card.type === 'ar_scramble') {
           const answerWord = card.word.toUpperCase();

@@ -285,11 +285,13 @@ window.SEONGMUN_CONFIG = {
       timeLimit: 22
     },
     {
-      id: 'SM-17', letter: 'Q', type: 'quiz', themeIcon: '📐', themeName: '수학 퀴즈', demoQuick: false,
-      subject: '중1 수학',
-      question: '1보다 큰 자연수 중 1과 자기 자신만을 약수로 가지는 수(예: 2, 3, 5, 7)는?',
-      choices: ['합성수', '소수(Prime Number)', '음수', '유리수'],
-      answer: 1
+      id: 'SM-17', letter: 'Q', type: 'ar_math_code', themeIcon: '🔢', themeName: 'IQ 4자리 암호', demoQuick: true,
+      subject: 'IQ 수학 배열 (4자리)',
+      title: '4자리 IQ 사칙연산 암호 해독',
+      examples: ['3 ★ 2  =  65', '4 ★ 3  =  127', '5 ★ 4  =  209'],
+      prompt: '6 ★ 5  =  ?  (4자리 숫자)',
+      answer: '3011',
+      hint: '💡 힌트: 앞 숫자×뒤 숫자의 결과와, 앞 숫자+뒤 숫자의 결과를 나란히 이어 붙여 보세요! (6×5와 6+5)'
     },
     {
       id: 'SM-18', letter: 'R', type: 'relay', locationId: 'LOC-MUS', themeIcon: '🎵', themeName: '성문 릴레이', demoQuick: false,
@@ -307,17 +309,19 @@ window.SEONGMUN_CONFIG = {
       desc: '미술실 책상 위 체크포인트 QR을 스캔하고 AR 터치 게임으로 T를 수집하세요!'
     },
     {
-      id: 'SM-21', letter: 'U', type: 'ar_timing', themeIcon: '🌌', themeName: '은하 스캔', demoQuick: true,
+      id: 'SM-21', letter: 'U', type: 'ar_timing', themeIcon: '🌌', themeName: '은하 스캔', demoQuick: false,
       title: 'AR 궤도 도킹 미션',
       desc: '움직이는 탐사선이 초록색 도킹 구간에 들어왔을 때 2번 정확히 탭하세요!',
       targetSuccess: 2
     },
     {
-      id: 'SM-22', letter: 'V', type: 'quiz', themeIcon: '🌋', themeName: '지구 내부', demoQuick: false,
-      subject: '중1 과학',
-      question: '마그마가 식어서 굳어져 만들어진 암석(화강암, 현무암 등)은 무엇일까요?',
-      choices: ['퇴적암', '변성암', '화성암', '석회암'],
-      answer: 2
+      id: 'SM-22', letter: 'V', type: 'ar_math_code', themeIcon: '🧮', themeName: 'IQ 5자리 암호', demoQuick: false,
+      subject: 'IQ 수학 배열 (5자리)',
+      title: '5자리 IQ 사칙연산 암호 해독',
+      examples: ['5 ◇ 2  =  7103', '6 ◇ 3  =  9183'],
+      prompt: '8 ◇ 4  =  ?  (5자리 숫자)',
+      answer: '12324',
+      hint: '💡 힌트: [합(A+B)] → [곱(A×B)] → [차(A−B)] 순서대로 세 결과를 이어 붙여 보세요!'
     },
     {
       id: 'SM-23', letter: 'W', type: 'quiz', themeIcon: '🗣️', themeName: '영어 문법', demoQuick: false,
@@ -327,11 +331,11 @@ window.SEONGMUN_CONFIG = {
       answer: 1
     },
     {
-      id: 'SM-24', letter: 'X', type: 'quiz', themeIcon: '🦴', themeName: '생활 과학', demoQuick: false,
-      subject: '과학 상식',
-      question: '병원에서 뼈의 골절 여부를 촬영할 때 사용하는 방사선은 무엇일까요?',
-      choices: ['적외선', '자외선', '엑스선 (X-ray)', '마이크로파'],
-      answer: 2
+      id: 'SM-24', letter: 'X', type: 'quiz', themeIcon: '⭕', themeName: '원주율 개념', demoQuick: true,
+      subject: '중1 수학',
+      question: '원주율 π(파이)를 단순히 공식으로만 쓰기 쉽지만, 사실 π는 원의 크기와 관계없이 항상 일정한 비율입니다. π의 정확한 뜻은?',
+      choices: ['원의 반지름 ÷ 지름', '원의 둘레 ÷ 지름', '원의 넓이 ÷ 반지름', '지름 ÷ 원의 둘레'],
+      answer: 1
     },
     {
       id: 'SM-25', letter: 'Y', type: 'quiz', themeIcon: '🧭', themeName: '영어 어휘', demoQuick: false,
@@ -372,11 +376,13 @@ window.SEONGMUN_CONFIG = {
 
     // === 추가 교과·상식 퀴즈 & 모음 보충 보너스 4장 (SM-31 ~ SM-34) ===
     {
-      id: 'SM-31', letter: 'A', type: 'quiz', themeIcon: '🌟', themeName: '성문 퀴즈', demoQuick: false,
-      subject: '중1 영어',
-      question: '다음 중 "형용사(상태·성질을 꾸미는 말)"가 아닌 것은?',
-      choices: ['happy', 'smart', 'beautiful', 'run'],
-      answer: 3
+      id: 'SM-31', letter: 'A', type: 'ar_math_code', themeIcon: '🔐', themeName: 'IQ 6자리 암호', demoQuick: false,
+      subject: 'IQ 수학 배열 (6자리)',
+      title: '6자리 IQ 사칙연산 암호 해독',
+      examples: ['3 ◆ 2  =  654', '5 ◆ 4  =  20916'],
+      prompt: '7 ◆ 5  =  ?  (6자리 숫자)',
+      answer: '351225',
+      hint: '💡 힌트: [앞×뒤] → [앞+뒤] → [뒤×뒤(제곱)] 순서대로 세 결과를 이어 붙여 보세요!'
     },
     {
       id: 'SM-32', letter: 'E', type: 'quiz', themeIcon: '🔋', themeName: '에너지 상식', demoQuick: false,
@@ -386,18 +392,18 @@ window.SEONGMUN_CONFIG = {
       answer: 1
     },
     {
-      id: 'SM-33', letter: 'I', type: 'quiz', themeIcon: '🗺️', themeName: '세계 지리', demoQuick: false,
-      subject: '중1 사회',
-      question: '지구를 북반구와 남반구로 나누는 위도 0도 선을 무엇이라 할까요?',
-      choices: ['본초 자오선', '적도', '날짜 변경선', '북회귀선'],
+      id: 'SM-33', letter: 'I', type: 'quiz', themeIcon: '📏', themeName: '원과 지름', demoQuick: false,
+      subject: '중1 수학',
+      question: '지름이 10cm인 원이 있습니다. 공식(10π)을 넘어 실제 길이를 떠올려 보면, 이 원의 둘레는 지름의 약 몇 배이며 대략 얼마일까요?',
+      choices: ['약 2배 (약 20cm)', '약 3.14배 (약 31.4cm)', '약 6.28배 (약 62.8cm)', '지름과 같다 (약 10cm)'],
       answer: 1
     },
     {
-      id: 'SM-34', letter: 'O', type: 'quiz', themeIcon: '📖', themeName: '영어 독해', demoQuick: false,
-      subject: '중1 영어',
-      question: '"Practice makes perfect." 속담의 뜻으로 가장 알맞은 것은?',
-      choices: ['시간은 금이다.', '연습이 완벽을 만든다.', '시작이 반이다.', '친구가 최고다.'],
-      answer: 1
+      id: 'SM-34', letter: 'O', type: 'quiz', themeIcon: '📐', themeName: '도형 합동', demoQuick: false,
+      subject: '중1 수학',
+      question: '두 삼각형이 모양과 크기가 완전히 똑같은 "합동"이 되는 조건(SSS, SAS, ASA)에 해당하지 않는 것은?',
+      choices: ['세 변의 길이가 각각 같다 (SSS)', '두 변과 그 끼인각이 같다 (SAS)', '한 변과 양 끝각이 같다 (ASA)', '세 각의 크기만 각각 같다 (AAA)'],
+      answer: 3
     },
 
     // === 힌트 & 보너스 찬스 카드 6장 (SM-35 ~ SM-40) ===
@@ -484,6 +490,20 @@ window.SEONGMUN_CONFIG = {
       id: 'SM-50', type: 'trap', trapKind: 'fog', themeIcon: '🃏', themeName: '미스터리 카드', demoQuick: false,
       title: '🎭 페이크 보물 함정!',
       desc: '진짜 보물인 줄 알았지만 가짜 카드였습니다! 퀴즈로 멋지게 방어하세요.'
+    },
+
+    // === A4 4분할 여백 제로 보너스 2장 (총 52장 = A4 13장 딱 맞춤!) ===
+    {
+      id: 'SM-51', letter: 'U', type: 'quiz', themeIcon: '📐', themeName: '거듭제곱 원리', demoQuick: false,
+      subject: '중1 수학',
+      question: '음수를 여러 번 곱할 때 부호 규칙을 떠올려 보세요! (-1)을 짝수 번 곱한 (-1)²⁰²⁶ 의 값은 무엇일까요?',
+      choices: ['-2026', '-1', '+1', '+2026'],
+      answer: 2
+    },
+    {
+      id: 'SM-52', type: 'chance', rewardType: 'random_counted', themeIcon: '👑', themeName: '황금 보급', demoQuick: false,
+      title: '성문 스페셜 황금 보급 #5',
+      desc: '행운의 보너스 카드! 다빈도 자음(S, T, R, N, L, D, C, M) 중 1개를 즉시 +1 보급받습니다!'
     }
   ]
 };
