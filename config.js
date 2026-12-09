@@ -1,0 +1,489 @@
+/**
+ * ============================================================================
+ * 🏫 성문중학교 AR 알파벳 보물찾기 — 통합 설정 파일 (seongmun-ar/config.js)
+ * ============================================================================
+ *
+ * 📌 선생님 수정 안내:
+ *   - 퀴즈 문항, 성문중 8대 특별실 체크포인트, 조별 필수 단어, 50장 카드 구성을
+ *     이 파일에서 자유롭게 수정하실 수 있습니다.
+ *   - 수정 후 저장하면 학생 웹앱(index.html), 관리자 콘솔(admin.html),
+ *     50장 카드 인쇄기(cards.html)에 모두 자동 반영됩니다.
+ * ============================================================================
+ */
+
+window.SEONGMUN_CONFIG = {
+  meta: {
+    schoolName: '성문중학교',
+    title: '성문 AR 알파벳 트레저 헌트',
+    subtitle: 'SEONGMUN MIDDLE SCHOOL · STEAM AR TREASURE HUNT',
+    defaultMinutes: 30,
+    adminPin: '1211',
+    // ★ 무료 백엔드 연결 설정:
+    //   - 기본값 '/api/seongmun-sync' (로컬 서버 + Cloudflare 무료 터널 또는 Netlify)
+    //   - GitHub Pages 등 무료 정적 호스팅 + 구글 앱스 스크립트(GAS) 조합 사용 시
+    //     아래를 GAS 웹앱 배포 주소('https://script.google.com/macros/s/.../exec')로 바꾸세요!
+    apiUrl: '/api/seongmun-sync'
+  },
+
+  // 조 편성 기본 색상 & 이름
+  teamPalette: [
+    { name: '1조 레드폭스', color: '#ef4444', bg: 'rgba(239,68,68,0.18)' },
+    { name: '2조 블루오션', color: '#3b82f6', bg: 'rgba(59,130,246,0.18)' },
+    { name: '3조 에메랄드', color: '#10b981', bg: 'rgba(16,185,129,0.18)' },
+    { name: '4조 골든스타', color: '#f59e0b', bg: 'rgba(245,158,11,0.18)' },
+    { name: '5조 바이올렛', color: '#a855f7', bg: 'rgba(168,85,247,0.18)' },
+    { name: '6조 시안웨이브', color: '#06b6d4', bg: 'rgba(6,182,212,0.18)' },
+    { name: '7조 로즈스파크', color: '#ec4899', bg: 'rgba(236,72,153,0.18)' },
+    { name: '8조 라임러너', color: '#84cc16', bg: 'rgba(132,204,22,0.18)' },
+    { name: '9조 오렌지썬', color: '#f97316', bg: 'rgba(249,115,22,0.18)' },
+    { name: '10조 인디고문', color: '#6366f1', bg: 'rgba(99,102,241,0.18)' }
+  ],
+
+  // 조별 필수 단어 풀 (중1~2 수준 필수 어휘 — 관리자 화면에서 수정 가능)
+  requiredWordPool: [
+    { word: 'SCIENCE', meaning: '과학', hint: '예: I love science.' },
+    { word: 'SCHOOL', meaning: '학교', hint: '예: Our school is fun.' },
+    { word: 'FRIEND', meaning: '친구', hint: '예: My friend is kind.' },
+    { word: 'DREAM', meaning: '꿈', hint: '예: Follow your dream.' },
+    { word: 'PLANET', meaning: '행성', hint: '예: Save our planet.' },
+    { word: 'MUSIC', meaning: '음악', hint: '예: Play great music.' },
+    { word: 'FUTURE', meaning: '미래', hint: '예: Bright future waits.' },
+    { word: 'ENERGY', meaning: '에너지', hint: '예: Save green energy.' },
+    { word: 'NATURE', meaning: '자연', hint: '예: We love nature.' },
+    { word: 'SMART', meaning: '똑똑한', hint: '예: Be smart today.' }
+  ],
+
+  // 개수 소비형 다빈도 자음 8종 (성문중 8대 특별실 릴레이 + AR 터치 파밍!)
+  countedLetters: ['S', 'T', 'R', 'N', 'L', 'D', 'C', 'M'],
+
+  // 성문중학교 8대 특별실 체크포인트 (각 다빈도 자음과 1:1 매칭)
+  locations: {
+    'LOC-SCI': {
+      id: 'LOC-SCI',
+      name: '과학실',
+      spot: '과학실 실험대 / 입구 앞',
+      letter: 'S',
+      cardId: 'SM-19',
+      icon: '🧪',
+      color: '#10b981',
+      missionTitle: '과학실 AR 분자 터치 파밍',
+      instruction: '성문중 과학실로 이동해 [과학실 체크포인트 QR]을 스캔하세요! 인증 후 AR 터치 게임으로 S를 대량 수집합니다.'
+    },
+    'LOC-ART': {
+      id: 'LOC-ART',
+      name: '미술실',
+      spot: '미술실 책상 위',
+      letter: 'T',
+      cardId: 'SM-20',
+      icon: '🎨',
+      color: '#f43f5e',
+      missionTitle: '미술실 AR 팔레트 터치 파밍',
+      instruction: '성문중 미술실로 이동해 책상 위 [미술실 체크포인트 QR]을 스캔하세요! 인증 후 AR 터치 게임으로 T를 대량 수집합니다.'
+    },
+    'LOC-MUS': {
+      id: 'LOC-MUS',
+      name: '음악실',
+      spot: '음악실 피아노 / 입구 앞',
+      letter: 'R',
+      cardId: 'SM-18',
+      icon: '🎵',
+      color: '#a855f7',
+      missionTitle: '음악실 AR 리듬 터치 파밍',
+      instruction: '성문중 음악실로 이동해 [음악실 체크포인트 QR]을 스캔하세요! 인증 후 AR 터치 게임으로 R을 대량 수집합니다.'
+    },
+    'LOC-WOD': {
+      id: 'LOC-WOD',
+      name: '목공실',
+      spot: '목공실 작업대 앞',
+      letter: 'N',
+      cardId: 'SM-14',
+      icon: '🪚',
+      color: '#d97706',
+      missionTitle: '목공실 AR 나무블록 터치 파밍',
+      instruction: '성문중 목공실로 이동해 [목공실 체크포인트 QR]을 스캔하세요! 인증 후 AR 터치 게임으로 N을 대량 수집합니다.'
+    },
+    'LOC-COM': {
+      id: 'LOC-COM',
+      name: '컴퓨터실',
+      spot: '컴퓨터실 앞 / 교탁',
+      letter: 'L',
+      cardId: 'SM-12',
+      icon: '💻',
+      color: '#06b6d4',
+      missionTitle: '컴퓨터실 AR 코딩버블 터치 파밍',
+      instruction: '성문중 컴퓨터실로 이동해 [컴퓨터실 체크포인트 QR]을 스캔하세요! 인증 후 AR 터치 게임으로 L을 대량 수집합니다.'
+    },
+    'LOC-GYM': {
+      id: 'LOC-GYM',
+      name: '체육관',
+      spot: '체육관 입구 앞',
+      letter: 'D',
+      cardId: 'SM-04',
+      icon: '🏀',
+      color: '#f97316',
+      missionTitle: '체육관 AR 스피드 터치 파밍',
+      instruction: '성문중 체육관으로 이동해 [체육관 체크포인트 QR]을 스캔하세요! 인증 후 AR 터치 게임으로 D를 대량 수집합니다.'
+    },
+    'LOC-CHP': {
+      id: 'LOC-CHP',
+      name: '예배실',
+      spot: '예배실 입구 앞',
+      letter: 'C',
+      cardId: 'SM-03',
+      icon: '🕊️',
+      color: '#6366f1',
+      missionTitle: '예배실 AR 빛방울 터치 파밍',
+      instruction: '성문중 예배실로 이동해 [예배실 체크포인트 QR]을 스캔하세요! 인증 후 AR 터치 게임으로 C를 대량 수집합니다.'
+    },
+    'LOC-STR': {
+      id: 'LOC-STR',
+      name: '운동장 창고',
+      spot: '운동장 창고(컨테이너) 앞',
+      letter: 'M',
+      cardId: 'SM-13',
+      icon: '🏟️',
+      color: '#eab308',
+      missionTitle: '운동장 창고 AR 보물 터치 파밍',
+      instruction: '성문중 운동장 창고(컨테이너)로 이동해 [운동장 창고 체크포인트 QR]을 스캔하세요! 인증 후 AR 터치 게임으로 M을 대량 수집합니다.'
+    }
+  },
+
+  // 조커 연계 수집 퀘스트 4종
+  jokerQuests: {
+    'SM-27': { id: 'SM-27', name: '조커 퀘스트 #1', require: ['J', 'K'], desc: '희귀 알파벳 J와 K를 모두 모으면 만능 조커 ★ 1개를 얻습니다!' },
+    'SM-28': { id: 'SM-28', name: '조커 퀘스트 #2', require: ['Q', 'Z'], desc: '희귀 알파벳 Q와 Z를 모두 모으면 만능 조커 ★ 1개를 얻습니다!' },
+    'SM-29': { id: 'SM-29', name: '조커 퀘스트 #3', require: ['V', 'X'], desc: '희귀 알파벳 V와 X를 모두 모으면 만능 조커 ★ 1개를 얻습니다!' },
+    'SM-30': { id: 'SM-30', name: '조커 퀘스트 #4', require: ['W', 'Y'], desc: '희귀 알파벳 W와 Y를 모두 모으면 만능 조커 ★ 1개를 얻습니다!' }
+  },
+
+  // 함정 방어전 미니 OX 퀴즈 풀 (함정 카드에서 10초 안에 맞히면 탈출!)
+  trapDefenseQuizzes: [
+    { q: '지구는 태양계에서 세 번째로 태양에 가까운 행성이다.', a: true },
+    { q: '물은 0℃에서 끓고 100℃에서 언다.', a: false },
+    { q: '영어 단어 "Apple"의 첫 글자는 모음(Vowel)이다.', a: true },
+    { q: '식물의 광합성은 주로 뿌리에서 일어난다.', a: false },
+    { q: '삼각형의 세 내각의 합은 180도이다.', a: true },
+    { q: '소리는 진공 상태인 우주 공간에서도 아주 잘 전달된다.', a: false },
+    { q: '영어에서 "She go to school"은 문법적으로 올바른 문장이다.', a: false },
+    { q: '컴퓨터에서 1바이트(Byte)는 8비트(Bit)이다.', a: true },
+    { q: '태양은 스스로 빛을 내는 항성(별)이다.', a: true },
+    { q: '사람의 정상 체온은 약 36.5℃이다.', a: true }
+  ],
+
+  // --------------------------------------------------------------------------
+  // 🃏 50장 그림 카드 마스터 데이터 (SM-01 ~ SM-50)
+  //   - demoQuick: true 인 카드는 오늘 12시 시연용 "퀵 샘플 세트"에 포함됩니다!
+  //   - type:
+  //       'quiz'     : 중1~2 교과/상식 퀴즈 → 무한 사용 알파벳 해금
+  //       'relay'    : 성문중 8대 특별실 이동 + 체크포인트 QR → AR 터치 파밍 (다빈도 자음 1~4개)
+  //       'ar_shake' : AR 흔들기(에너지 충전) → 무한 사용 알파벳 해금
+  //       'ar_timing': AR 과녁 타이밍 맞추기 → 무한 사용 알파벳 해금
+  //       'ar_scramble': AR 영단어 철자 조합 → 무한 사용 알파벳 해금
+  //       'joker'    : 연계 수집 퀘스트 등록 (J+K 등) → 완료 시 조커 ★ 지급
+  //       'chance'   : 보너스 찬스 (랜덤 다빈도 자음 +1 또는 힌트)
+  //       'trap'     : 함정 카드 (AR 글리치 + 20초 잠금 또는 10초 방어퀴즈 탈출)
+  // --------------------------------------------------------------------------
+  cards: [
+    // === A ~ Z (SM-01 ~ SM-26) ===
+    {
+      id: 'SM-01', letter: 'A', type: 'ar_shake', themeIcon: '🚀', themeName: '우주 에너지', demoQuick: true,
+      title: 'AR 에너지 충전 미션',
+      desc: '스마트폰을 힘차게 흔들어(또는 버튼을 빠르게 탭해) AR 로켓 에너지를 100%까지 채우세요!',
+      targetHits: 14
+    },
+    {
+      id: 'SM-02', letter: 'B', type: 'quiz', themeIcon: '🔬', themeName: '생명 과학', demoQuick: false,
+      subject: '중1 과학',
+      question: '생물을 이루는 구조적·기능적 기본 단위는 무엇일까요?',
+      choices: ['세포 (Cell)', '분자 (Molecule)', '화석 (Fossil)', '지각 (Crust)'],
+      answer: 0
+    },
+    {
+      id: 'SM-03', letter: 'C', type: 'relay', locationId: 'LOC-CHP', themeIcon: '🕊️', themeName: '성문 릴레이', demoQuick: false,
+      title: '성문중 릴레이 미션 · 예배실',
+      desc: '예배실 입구 앞 체크포인트 QR을 스캔하고 AR 터치 게임으로 C를 수집하세요!'
+    },
+    {
+      id: 'SM-04', letter: 'D', type: 'relay', locationId: 'LOC-GYM', themeIcon: '🏀', themeName: '성문 릴레이', demoQuick: false,
+      title: '성문중 릴레이 미션 · 체육관',
+      desc: '체육관 입구 앞 체크포인트 QR을 스캔하고 AR 터치 게임으로 D를 수집하세요!'
+    },
+    {
+      id: 'SM-05', letter: 'E', type: 'ar_timing', themeIcon: '⚡', themeName: '빛의 과녁', demoQuick: true,
+      title: 'AR 정밀 타이밍 스캔',
+      desc: '움직이는 에너지 바가 초록색 AR 과녁 중앙에 들어왔을 때 2번 정확히 포착하세요!',
+      targetSuccess: 2
+    },
+    {
+      id: 'SM-06', letter: 'F', type: 'quiz', themeIcon: '🌍', themeName: '지구 과학', demoQuick: false,
+      subject: '중1 과학',
+      question: '지구 표면의 약 70%를 덮고 있는 것은 무엇일까요?',
+      choices: ['사막', '바다(물)', '빙하', '화산'],
+      answer: 1
+    },
+    {
+      id: 'SM-07', letter: 'G', type: 'quiz', themeIcon: '🍎', themeName: '힘과 운동', demoQuick: false,
+      subject: '중1 과학',
+      question: '지구가 물체를 중심 방향으로 끌어당기는 힘(Gravity)을 무엇이라 할까요?',
+      choices: ['마찰력', '부력', '중력', '탄성력'],
+      answer: 2
+    },
+    {
+      id: 'SM-08', letter: 'H', type: 'quiz', themeIcon: '💧', themeName: '화학 기초', demoQuick: true,
+      subject: '중1~2 과학',
+      question: '물(H₂O)을 구성하는 두 가지 원소는 수소(H)와 무엇일까요?',
+      choices: ['산소(O)', '탄소(C)', '질소(N)', '철(Fe)'],
+      answer: 0
+    },
+    {
+      id: 'SM-09', letter: 'I', type: 'ar_scramble', themeIcon: '🔤', themeName: '영어 암호', demoQuick: true,
+      title: 'AR 영단어 암호 해독',
+      desc: '흩어진 철자를 순서대로 눌러 "아이디어 / 생각"을 뜻하는 영단어를 완성하세요!',
+      word: 'IDEA',
+      meaning: '아이디어, 생각'
+    },
+    {
+      id: 'SM-10', letter: 'J', type: 'quiz', themeIcon: '🪐', themeName: '태양계 탐험', demoQuick: true,
+      subject: '중1~2 과학',
+      question: '태양계 행성 중 크기가 가장 큰 행성(Jupiter)은 무엇일까요?',
+      choices: ['화성', '토성', '목성', '해왕성'],
+      answer: 2
+    },
+    {
+      id: 'SM-11', letter: 'K', type: 'quiz', themeIcon: '🇰🇷', themeName: '역사 상식', demoQuick: true,
+      subject: '중1 사회/역사',
+      question: '조선 세종대왕이 백성을 위해 창제해 1446년에 반포한 문자는?',
+      choices: ['이두', '훈민정음', '향찰', '갑골문자'],
+      answer: 1
+    },
+    {
+      id: 'SM-12', letter: 'L', type: 'relay', locationId: 'LOC-COM', themeIcon: '💻', themeName: '성문 릴레이', demoQuick: false,
+      title: '성문중 릴레이 미션 · 컴퓨터실',
+      desc: '컴퓨터실 앞 체크포인트 QR을 스캔하고 AR 터치 게임으로 L을 수집하세요!'
+    },
+    {
+      id: 'SM-13', letter: 'M', type: 'relay', locationId: 'LOC-STR', themeIcon: '🏟️', themeName: '성문 릴레이', demoQuick: true,
+      title: '성문중 릴레이 미션 · 운동장 창고',
+      desc: '운동장 창고(컨테이너) 앞 체크포인트 QR을 스캔하고 AR 터치 게임으로 M을 수집하세요!'
+    },
+    {
+      id: 'SM-14', letter: 'N', type: 'relay', locationId: 'LOC-WOD', themeIcon: '🪚', themeName: '성문 릴레이', demoQuick: false,
+      title: '성문중 릴레이 미션 · 목공실',
+      desc: '목공실 작업대 앞 체크포인트 QR을 스캔하고 AR 터치 게임으로 N을 수집하세요!'
+    },
+    {
+      id: 'SM-15', letter: 'O', type: 'ar_shake', themeIcon: '🌊', themeName: '파도 에너지', demoQuick: true,
+      title: 'AR 음파 공명 미션',
+      desc: '스마트폰을 흔들어(또는 탭해) AR 파동 게이지를 100%까지 공명시키세요!',
+      targetHits: 12
+    },
+    {
+      id: 'SM-16', letter: 'P', type: 'ar_scramble', themeIcon: '🌱', themeName: '식물 암호', demoQuick: false,
+      title: 'AR 영단어 암호 해독',
+      desc: '흩어진 철자를 순서대로 눌러 "식물"을 뜻하는 영단어를 완성하세요!',
+      word: 'PLANT',
+      meaning: '식물'
+    },
+    {
+      id: 'SM-17', letter: 'Q', type: 'quiz', themeIcon: '📐', themeName: '수학 퀴즈', demoQuick: false,
+      subject: '중1 수학',
+      question: '1보다 큰 자연수 중 1과 자기 자신만을 약수로 가지는 수(예: 2, 3, 5, 7)는?',
+      choices: ['합성수', '소수(Prime Number)', '음수', '유리수'],
+      answer: 1
+    },
+    {
+      id: 'SM-18', letter: 'R', type: 'relay', locationId: 'LOC-MUS', themeIcon: '🎵', themeName: '성문 릴레이', demoQuick: false,
+      title: '성문중 릴레이 미션 · 음악실',
+      desc: '음악실 앞 체크포인트 QR을 스캔하고 AR 터치 게임으로 R을 수집하세요!'
+    },
+    {
+      id: 'SM-19', letter: 'S', type: 'relay', locationId: 'LOC-SCI', themeIcon: '🧪', themeName: '성문 릴레이', demoQuick: true,
+      title: '성문중 릴레이 미션 · 과학실',
+      desc: '과학실 앞 체크포인트 QR을 스캔하고 AR 터치 게임으로 S를 수집하세요!'
+    },
+    {
+      id: 'SM-20', letter: 'T', type: 'relay', locationId: 'LOC-ART', themeIcon: '🎨', themeName: '성문 릴레이', demoQuick: true,
+      title: '성문중 릴레이 미션 · 미술실',
+      desc: '미술실 책상 위 체크포인트 QR을 스캔하고 AR 터치 게임으로 T를 수집하세요!'
+    },
+    {
+      id: 'SM-21', letter: 'U', type: 'ar_timing', themeIcon: '🌌', themeName: '은하 스캔', demoQuick: true,
+      title: 'AR 궤도 도킹 미션',
+      desc: '움직이는 탐사선이 초록색 도킹 구간에 들어왔을 때 2번 정확히 탭하세요!',
+      targetSuccess: 2
+    },
+    {
+      id: 'SM-22', letter: 'V', type: 'quiz', themeIcon: '🌋', themeName: '지구 내부', demoQuick: false,
+      subject: '중1 과학',
+      question: '마그마가 식어서 굳어져 만들어진 암석(화강암, 현무암 등)은 무엇일까요?',
+      choices: ['퇴적암', '변성암', '화성암', '석회암'],
+      answer: 2
+    },
+    {
+      id: 'SM-23', letter: 'W', type: 'quiz', themeIcon: '🗣️', themeName: '영어 문법', demoQuick: false,
+      subject: '중1 영어',
+      question: '빈칸에 알맞은 말은? "_____ are you doing now?"',
+      choices: ['Who', 'What', 'When', 'Where'],
+      answer: 1
+    },
+    {
+      id: 'SM-24', letter: 'X', type: 'quiz', themeIcon: '🦴', themeName: '생활 과학', demoQuick: false,
+      subject: '과학 상식',
+      question: '병원에서 뼈의 골절 여부를 촬영할 때 사용하는 방사선은 무엇일까요?',
+      choices: ['적외선', '자외선', '엑스선 (X-ray)', '마이크로파'],
+      answer: 2
+    },
+    {
+      id: 'SM-25', letter: 'Y', type: 'quiz', themeIcon: '🧭', themeName: '영어 어휘', demoQuick: false,
+      subject: '중1 영어',
+      question: '영어 단어 "Yesterday"의 반대 개념으로 "내일"을 뜻하는 단어는?',
+      choices: ['Today', 'Tomorrow', 'Tonight', 'Together'],
+      answer: 1
+    },
+    {
+      id: 'SM-26', letter: 'Z', type: 'quiz', themeIcon: '🦁', themeName: '생태계', demoQuick: false,
+      subject: '중1 과학',
+      question: '식물이 빛 에너지를 이용해 물과 이산화탄소로 양분(포도당)을 만드는 과정은?',
+      choices: ['증산 작용', '광합성', '호흡 작용', '소화 작용'],
+      answer: 1
+    },
+
+    // === 조커 연계 수집 퀘스트 4장 (SM-27 ~ SM-30) ===
+    {
+      id: 'SM-27', type: 'joker', jokerId: 'SM-27', themeIcon: '🃏', themeName: '조커 퀘스트', demoQuick: true,
+      title: '황금 조커 퀘스트 #1 (J + K)',
+      desc: '희귀 알파벳 J와 K를 모두 수집하면 어떤 알파벳으로든 변신하는 조커 ★를 드립니다!'
+    },
+    {
+      id: 'SM-28', type: 'joker', jokerId: 'SM-28', themeIcon: '🃏', themeName: '조커 퀘스트', demoQuick: false,
+      title: '황금 조커 퀘스트 #2 (Q + Z)',
+      desc: '희귀 알파벳 Q와 Z를 모두 수집하면 만능 조커 ★를 드립니다!'
+    },
+    {
+      id: 'SM-29', type: 'joker', jokerId: 'SM-29', themeIcon: '🃏', themeName: '조커 퀘스트', demoQuick: false,
+      title: '황금 조커 퀘스트 #3 (V + X)',
+      desc: '희귀 알파벳 V와 X를 모두 수집하면 만능 조커 ★를 드립니다!'
+    },
+    {
+      id: 'SM-30', type: 'joker', jokerId: 'SM-30', themeIcon: '🃏', themeName: '조커 퀘스트', demoQuick: false,
+      title: '황금 조커 퀘스트 #4 (W + Y)',
+      desc: '희귀 알파벳 W와 Y를 모두 수집하면 만능 조커 ★를 드립니다!'
+    },
+
+    // === 추가 교과·상식 퀴즈 & 모음 보충 보너스 4장 (SM-31 ~ SM-34) ===
+    {
+      id: 'SM-31', letter: 'A', type: 'quiz', themeIcon: '🌟', themeName: '성문 퀴즈', demoQuick: false,
+      subject: '중1 영어',
+      question: '다음 중 "형용사(상태·성질을 꾸미는 말)"가 아닌 것은?',
+      choices: ['happy', 'smart', 'beautiful', 'run'],
+      answer: 3
+    },
+    {
+      id: 'SM-32', letter: 'E', type: 'quiz', themeIcon: '🔋', themeName: '에너지 상식', demoQuick: false,
+      subject: '중1~2 과학',
+      question: '빛의 삼원색(RGB)에 해당하는 세 가지 색은?',
+      choices: ['빨강, 노랑, 파랑', '빨강, 초록, 파랑', '초록, 보라, 검정', '빨강, 주황, 노랑'],
+      answer: 1
+    },
+    {
+      id: 'SM-33', letter: 'I', type: 'quiz', themeIcon: '🗺️', themeName: '세계 지리', demoQuick: false,
+      subject: '중1 사회',
+      question: '지구를 북반구와 남반구로 나누는 위도 0도 선을 무엇이라 할까요?',
+      choices: ['본초 자오선', '적도', '날짜 변경선', '북회귀선'],
+      answer: 1
+    },
+    {
+      id: 'SM-34', letter: 'O', type: 'quiz', themeIcon: '📖', themeName: '영어 독해', demoQuick: false,
+      subject: '중1 영어',
+      question: '"Practice makes perfect." 속담의 뜻으로 가장 알맞은 것은?',
+      choices: ['시간은 금이다.', '연습이 완벽을 만든다.', '시작이 반이다.', '친구가 최고다.'],
+      answer: 1
+    },
+
+    // === 힌트 & 보너스 찬스 카드 6장 (SM-35 ~ SM-40) ===
+    {
+      id: 'SM-35', type: 'chance', rewardType: 'random_counted', themeIcon: '🎁', themeName: '행운 상자', demoQuick: true,
+      title: '성문 행운 보급상자 #1',
+      desc: '특별 보너스! 다빈도 자음(S, T, R, N, L, D, C, M) 중 1개를 즉시 +1 보급받습니다!'
+    },
+    {
+      id: 'SM-36', type: 'chance', rewardType: 'random_counted', themeIcon: '💎', themeName: '행운 상자', demoQuick: false,
+      title: '성문 행운 보급상자 #2',
+      desc: '보물 상자 발견! 다빈도 자음 중 1개를 즉시 +1 보급받습니다!'
+    },
+    {
+      id: 'SM-37', type: 'chance', rewardType: 'hint', themeIcon: '🧭', themeName: '비밀 지도', demoQuick: false,
+      title: '비밀 탐험 힌트 #1',
+      hintText: '💡 릴레이 꿀팁: 과학실(S), 미술실(T), 음악실(R), 목공실(N)에 체크포인트 QR이 숨어 있어요! 조원끼리 흩어져서 출발해 보세요!',
+      desc: '학교 릴레이 체크포인트 정보를 획득하고 보너스 점수 +20점을 얻습니다!'
+    },
+    {
+      id: 'SM-38', type: 'chance', rewardType: 'hint', themeIcon: '🔭', themeName: '비밀 지도', demoQuick: false,
+      title: '비밀 탐험 힌트 #2',
+      hintText: '💡 릴레이 꿀팁: 컴퓨터실(L), 체육관(D), 예배실(C), 운동장 창고(M)에서 AR 터치 게임을 하면 다빈도 자음을 최대 4개까지 파밍할 수 있어요!',
+      desc: '학교 릴레이 체크포인트 정보를 획득하고 보너스 점수 +20점을 얻습니다!'
+    },
+    {
+      id: 'SM-39', type: 'chance', rewardType: 'random_counted', themeIcon: '⚡', themeName: '스피드 보급', demoQuick: false,
+      title: '스피드 자음 보급 #3',
+      desc: '빠른 탐색 보너스! 다빈도 자음 중 1개를 즉시 +1 보급받습니다!'
+    },
+    {
+      id: 'SM-40', type: 'chance', rewardType: 'random_counted', themeIcon: '🏆', themeName: '황금 보급', demoQuick: false,
+      title: '황금 자음 보급 #4',
+      desc: '행운의 카드! 다빈도 자음 중 1개를 즉시 +1 보급받습니다!'
+    },
+
+    // === 함정(트랩) / 꽝 카드 10장 (SM-41 ~ SM-50) ===
+    {
+      id: 'SM-41', type: 'trap', trapKind: 'glitch', themeIcon: '👾', themeName: '미스터리 카드', demoQuick: true,
+      title: '⚠️ AR 시스템 글리치 함정!',
+      desc: '함정 카드에 걸렸습니다! 20초간 스캐너가 마비되지만, 10초 방어 퀴즈를 맞히면 즉시 탈출할 수 있습니다!'
+    },
+    {
+      id: 'SM-42', type: 'trap', trapKind: 'fog', themeIcon: '🌫️', themeName: '미스터리 카드', demoQuick: false,
+      title: '🌫️ 안개 경보! 시야 차단 함정',
+      desc: '짙은 AR 안개가 카메라를 덮었습니다! 방어 퀴즈로 안개를 걷어내세요!'
+    },
+    {
+      id: 'SM-43', type: 'trap', trapKind: 'siren', themeIcon: '🚨', themeName: '미스터리 카드', demoQuick: false,
+      title: '🚨 보안 경보 발동!',
+      desc: '꽝! 보안 레이저를 건드렸습니다. 방어 퀴즈에 성공하면 즉시 해제됩니다!'
+    },
+    {
+      id: 'SM-44', type: 'trap', trapKind: 'freeze', themeIcon: '🧊', themeName: '미스터리 카드', demoQuick: false,
+      title: '🧊 빙결 함정! 스캐너 동결',
+      desc: '스캐너가 얼어붙었습니다! 퀴즈로 얼음을 녹이거나 20초 기다리세요.'
+    },
+    {
+      id: 'SM-45', type: 'trap', trapKind: 'glitch', themeIcon: '🌀', themeName: '미스터리 카드', demoQuick: false,
+      title: '🌀 차원 왜곡 꽝 카드!',
+      desc: '앗, 빈 보물상자입니다! 방어 퀴즈를 맞히면 +15점 위로 보너스까지!'
+    },
+    {
+      id: 'SM-46', type: 'trap', trapKind: 'fog', themeIcon: '👻', themeName: '미스터리 카드', demoQuick: false,
+      title: '👻 장난꾸러기 유령 출현!',
+      desc: '유령이 알파벳을 숨기고 도망갔습니다! 퀴즈를 맞혀 유령을 쫓아내세요.'
+    },
+    {
+      id: 'SM-47', type: 'trap', trapKind: 'siren', themeIcon: '💥', themeName: '미스터리 카드', demoQuick: false,
+      title: '💥 미니 폭탄 함정!',
+      desc: '카드가 펑 터지며 꽝이 나왔습니다! 10초 안에 해체 퀴즈를 풀어보세요.'
+    },
+    {
+      id: 'SM-48', type: 'trap', trapKind: 'freeze', themeIcon: '🕸️', themeName: '미스터리 카드', demoQuick: false,
+      title: '🕸️ 거미줄 포획 함정!',
+      desc: '끈적한 AR 거미줄에 걸렸습니다! 방어 퀴즈로 탈출하세요.'
+    },
+    {
+      id: 'SM-49', type: 'trap', trapKind: 'glitch', themeIcon: '🤖', themeName: '미스터리 카드', demoQuick: false,
+      title: '🤖 해킹 로봇 방해 공작!',
+      desc: '로봇이 스캐너를 잠시 잠갔습니다! 퀴즈로 보안 코드를 복구하세요.'
+    },
+    {
+      id: 'SM-50', type: 'trap', trapKind: 'fog', themeIcon: '🃏', themeName: '미스터리 카드', demoQuick: false,
+      title: '🎭 페이크 보물 함정!',
+      desc: '진짜 보물인 줄 알았지만 가짜 카드였습니다! 퀴즈로 멋지게 방어하세요.'
+    }
+  ]
+};

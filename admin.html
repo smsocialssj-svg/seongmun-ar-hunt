@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>선생님 관리자 콘솔 — 성문중 AR 알파벳 트레저 헌트</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+  <script src="./config.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;700;900&display=swap');
+    body { font-family: 'Noto Sans KR', sans-serif; background: #070d1d; color: #f8fafc; }
+    .title-font { font-family: 'Jua', 'Noto Sans KR', sans-serif; }
+  </style>
+</head>
+<body class="min-h-screen pb-16">
+  <!-- PIN 로그인 모달 -->
+  <div id="pin-gate" class="fixed inset-0 z-50 flex items-center justify-center p-5 bg-slate-950/95">
+    <div class="w-full max-w-sm bg-slate-900 border border-sky-500/50 rounded-3xl p-6 text-center space-y-4 shadow-2xl">
+      <div class="text-4xl">🎛️</div>
+      <h1 class="title-font text-2xl text-white">성문중 선생님 관리자 콘솔</h1>
+      <p class="text-xs text-slate-400">관리자 PIN 번호를 입력하세요 (기본 PIN: <code class="text-amber-300 font-bold">1211</code>)</p>
+      <input id="input-pin" type="password" inputmode="numeric" value="1211"
+        class="w-full px-4 py-3 rounded-2xl bg-slate-800 border border-slate-600 text-center text-xl tracking-[0.4em] font-black text-white">
+      <button id="btn-pin-enter" type="button" class="w-full py-3 rounded-2xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-black">
+        관리자 대시보드 열기
+      </button>
+    </div>
+  </div>
+
+  <!-- 상단 헤더 -->
+  <header class="sticky top-0 z-30 bg-slate-950/90 backdrop-blur-md border-b border-white/10 px-4 py-3">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-sky-500 to-emerald-400 flex items-center justify-center text-xl shadow">🏫</div>
+        <div>
+          <h1 class="title-font text-xl text-white leading-tight">성문중 AR 알파벳 트레저 헌트 — 관제실</h1>
+          <div class="text-xs text-slate-400 flex items-center gap-2">
+            <span>상태: <strong id="adm-status-badge" class="text-amber-300">대기실</strong></span>
+            <span>·</span>
+            <span>남은 시간: <strong id="adm-timer" class="font-mono text-sky-300">--:--</strong></span>
+            <span>·</span>
+            <span>접속 학생: <strong id="adm-player-count" class="text-emerald-300">0</strong>명</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="btn-show-entry-qr" type="button" class="px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-black shadow">
+          📱 학생 입장 QR 크게 보기
+        </button>
+        <a href="./cards.html" target="_blank" class="px-3.5 py-2 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white text-xs font-black shadow">
+          🖨️ 50장 카드·장소QR 인쇄
+        </a>
+        <a href="./index.html" target="_blank" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-xs font-bold">
+          🎮 학생 화면 미리보기
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto p-4 space-y-5">
+
+    <!-- 1) 게임 진행 제어 & 조 편성 패널 -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+      <!-- 대기실 접속 명단 & 랜덤 조 배정 -->
+      <div class="lg:col-span-5 bg-slate-900 border border-slate-700 rounded-3xl p-5 space-y-4">
+        <div class="flex items-center justify-between">
+          <h2 class="text-base font-black text-sky-300">👥 1단계 · 접속 학생 &amp; 랜덤 조 배정</h2>
+          <button id="btn-add-demo" type="button" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-[11px] font-bold text-amber-300">
+            + 테스트 학생 6명
+          </button>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 p-3 rounded-2xl bg-slate-950/70 border border-slate-800">
+          <label class="text-xs font-bold text-slate-300">조 개수:</label>
+          <select id="sel-team-count" class="px-3 py-1.5 rounded-xl bg-slate-800 border border-slate-600 text-white text-xs font-black">
+            <option value="2">2조</option>
+            <option value="3">3조</option>
+            <option value="4">4조</option>
+            <option value="5">5조</option>
+            <option value="6">6조</option>
+            <option value="7" selected>7조 (20명 추천)</option>
+            <option value="8">8조</option>
+            <option value="9">9조</option>
+            <option value="10">10조</option>
+          </select>
+          <button id="btn-assign-teams" type="button" class="flex-1 py-2 px-3 rounded-xl bg-gradient-to-r from-sky-500 to-indigo-500 hover:from-sky-400 hover:to-indigo-400 text-white text-xs font-black shadow">
+            🎲 랜덤 조 배정 &amp; 필수단어 배포
+          </button>
+        </div>
+
+        <div id="player-list" class="max-h-56 overflow-y-auto space-y-1.5 pr-1">
+          <div class="text-xs text-slate-500 text-center py-6">아직 입장한 학생이 없습니다. 상단 [학생 입장 QR]을 띄워주세요!</div>
+        </div>
+      </div>
+
+      <!-- 게임 시작/종료 & 전체 공지 -->
+      <div class="lg:col-span-7 bg-slate-900 border border-slate-700 rounded-3xl p-5 flex flex-col justify-between gap-4">
+        <div class="space-y-3">
+          <h2 class="text-base font-black text-emerald-300">🚀 2단계 · 게임 시작 / 타이머 / 공지 방송</h2>
+          <div class="flex flex-wrap items-center gap-2.5">
+            <div class="flex items-center gap-2 bg-slate-950/70 border border-slate-800 px-3 py-2 rounded-2xl">
+              <span class="text-xs font-bold text-slate-300">제한시간</span>
+              <select id="sel-duration" class="bg-slate-800 border border-slate-600 rounded-lg px-2 py-1 text-xs font-black text-white">
+                <option value="15">15분 (시연용)</option>
+                <option value="20">20분</option>
+                <option value="30" selected>30분</option>
+                <option value="40">40분</option>
+                <option value="50">50분</option>
+              </select>
+            </div>
+            <button id="btn-start-game" type="button" class="px-5 py-2.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-sm font-black shadow-lg">
+              ▶ 게임 시작!
+            </button>
+            <button id="btn-end-game" type="button" class="px-4 py-2.5 rounded-2xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/60 text-amber-200 text-xs font-black">
+              🏁 게임 종료
+            </button>
+            <button id="btn-reset-keep" type="button" class="px-3.5 py-2.5 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-xs font-bold">
+              🔄 판만 리셋(학생 유지)
+            </button>
+            <button id="btn-reset-all" type="button" class="px-3.5 py-2.5 rounded-2xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/50 text-rose-200 text-xs font-bold">
+              🗑️ 전체 초기화
+            </button>
+          </div>
+        </div>
+
+        <!-- 전체 공지 / 힌트 방송 -->
+        <div class="p-3.5 rounded-2xl bg-slate-950/70 border border-slate-800 space-y-2">
+          <div class="text-xs font-black text-amber-300">📢 전체 학생 스마트폰에 공지 / 힌트 팝업 보내기</div>
+          <div class="flex gap-2">
+            <input id="input-broadcast" type="text" placeholder="예: 10분 남았습니다! 모은 알파벳으로 영어 문장을 제출해 보세요!"
+              class="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-800 border border-slate-600 text-xs text-white font-bold">
+            <button id="btn-send-broadcast" type="button" class="px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-black shrink-0">
+              발송
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2) 제출된 영어 문장 실시간 심사함 -->
+    <section class="bg-slate-900 border-2 border-amber-400/50 rounded-3xl p-5 space-y-3">
+      <div class="flex items-center justify-between">
+        <h2 class="text-base font-black text-amber-300">📝 실시간 영어 문장 제출 심사함</h2>
+        <span id="pending-sub-badge" class="px-3 py-1 rounded-full bg-slate-800 text-slate-300 text-xs font-black">대기 중 0건</span>
+      </div>
+      <div id="submissions-panel" class="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <div class="text-xs text-slate-500 py-4">아직 제출된 영어 문장이 없습니다.</div>
+      </div>
+    </section>
+
+    <!-- 3) 실시간 조별 현황판 -->
+    <section class="space-y-3">
+      <div class="flex items-center justify-between">
+        <h2 class="text-base font-black text-white">🏆 실시간 조별 현황판 (점수순)</h2>
+        <span class="text-xs text-slate-400">2.5초마다 자동 갱신 · 필수 단어 클릭 시 즉시 수정 가능</span>
+      </div>
+      <div id="teams-board" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+        <div class="col-span-full bg-slate-900 border border-slate-800 rounded-3xl p-8 text-center text-sm text-slate-400">
+          아직 조가 편성되지 않았습니다. 학생들이 입장하면 위에서 [🎲 랜덤 조 배정]을 눌러주세요!
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 대형 입장 QR 모달 (교실 프로젝터/TV 투사용) -->
+  <div id="entry-qr-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-5 bg-slate-950/95">
+    <div class="w-full max-w-lg bg-slate-900 border-2 border-amber-400 rounded-3xl p-7 text-center space-y-4 shadow-2xl">
+      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-sky-500/20 text-sky-300 text-xs font-black">
+        🏫 성문중학교 AR 알파벳 트레저 헌트
+      </div>
+      <h2 class="title-font text-3xl text-white">스마트폰으로 스캔해서 입장하세요!</h2>
+      <div class="inline-block bg-white p-4 rounded-3xl border-4 border-amber-400 shadow-2xl">
+        <canvas id="entry-qr-canvas" width="300" height="300"></canvas>
+      </div>
+      <div id="entry-url-text" class="text-xs font-mono text-sky-300 break-all bg-slate-950 p-2.5 rounded-xl border border-slate-800"></div>
+      <p class="text-xs text-slate-300">입장 후 <strong>학년-반 이름</strong>을 입력하고 대기실에서 기다려 주세요!</p>
+      <button id="btn-close-qr" type="button" class="px-6 py-2.5 rounded-2xl bg-slate-800 hover:bg-slate-700 text-white text-sm font-black">
+        닫기
+      </button>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const CFG = window.SEONGMUN_CONFIG;
+      const urlApiOverride = new URLSearchParams(window.location.search).get('api');
+      const API = (urlApiOverride || (CFG.meta && CFG.meta.apiUrl) || '/api/seongmun-sync').trim();
+      const JSON_POST_HEADERS = { 'Content-Type': 'text/plain;charset=utf-8' };
+      const $ = (id) => document.getElementById(id);
+
+      let adminPin = sessionStorage.getItem('sm_admin_pin') || '';
+      let latestData = null;
+
+      if (adminPin === CFG.meta.adminPin) {
+        $('pin-gate').classList.add('hidden');
+        startPolling();
+      }
+
+      $('btn-pin-enter').addEventListener('click', () => {
+        const val = ($('input-pin').value || '').trim();
+        if (val !== CFG.meta.adminPin) {
+          alert('PIN 번호가 일치하지 않습니다. (기본: 1211)');
+          return;
+        }
+        adminPin = val;
+        sessionStorage.setItem('sm_admin_pin', adminPin);
+        $('pin-gate').classList.add('hidden');
+        startPolling();
+      });
+
+      async function adminCmd(cmd, extra = {}) {
+        const res = await fetch(`${API}?action=admin`, {
+          method: 'POST',
+          headers: JSON_POST_HEADERS,
+          body: JSON.stringify({ pin: adminPin, cmd, ...extra }),
+          cache: 'no-store'
+        });
+        const data = await res.json();
+        if (!data.ok) alert(data.error || '요청 실패');
+        await fetchAdminState();
+        return data;
+      }
+
+      async function fetchAdminState() {
+        try {
+          const res = await fetch(`${API}?action=state&admin=1`, { cache: 'no-store' });
+          const data = await res.json();
+          if (data && data.ok) {
+            latestData = data;
+            renderDashboard(data);
+          }
+        } catch (_) {}
+      }
+
+      function startPolling() {
+        fetchAdminState();
+        setInterval(fetchAdminState, 2500);
+      }
+
+      // 타이머 갱신
+      setInterval(() => {
+        if (!latestData || !latestData.meta || !latestData.meta.endAt || latestData.meta.status !== 'playing') {
+          $('adm-timer').textContent = '--:--';
+          return;
+        }
+        const sec = Math.max(0, Math.floor((latestData.meta.endAt - Date.now()) / 1000));
+        const mm = String(Math.floor(sec / 60)).padStart(2, '0');
+        const ss = String(sec % 60).padStart(2, '0');
+        $('adm-timer').textContent = `${mm}:${ss}`;
+      }, 500);
+
+      function renderDashboard(data) {
+        const { meta, players, teamsDetail } = data;
+        const statusMap = { lobby: '대기실', playing: '🔥 게임 진행 중', ended: '🏁 종료됨' };
+        $('adm-status-badge').textContent = statusMap[meta.status] || meta.status;
+        $('adm-player-count').textContent = players.length;
+
+        // 1) 대기실/접속 학생 리스트
+        const teamById = {};
+        (meta.teams || []).forEach((t) => { teamById[t.id] = t; });
+
+        if (players.length === 0) {
+          $('player-list').innerHTML = '<div class="text-xs text-slate-500 text-center py-6">아직 입장한 학생이 없습니다. 상단 [학생 입장 QR]을 띄워주세요!</div>';
+        } else {
+          $('player-list').innerHTML = players.map((p) => {
+            const tm = p.teamId ? teamById[p.teamId] : null;
+            return `
+              <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-950/70 border border-slate-800 text-xs">
+                <div class="flex items-center gap-2 min-w-0">
+                  ${tm ? `<span class="px-2 py-0.5 rounded-lg text-[10px] font-black text-white shrink-0" style="background:${tm.color}">${tm.name.split(' ')[0]}</span>` : '<span class="px-2 py-0.5 rounded-lg bg-slate-800 text-slate-400 text-[10px] shrink-0">미배정</span>'}
+                  <span class="font-bold text-white truncate">${p.name}</span>
+                  <span class="text-[10px] text-slate-400 truncate">(${p.statusText || '대기'})</span>
+                </div>
+                <button data-pid="${p.id}" class="del-player-btn text-slate-500 hover:text-rose-400 text-xs px-1.5">✕</button>
+              </div>
+            `;
+          }).join('');
+          document.querySelectorAll('.del-player-btn').forEach((b) => {
+            b.onclick = () => adminCmd('remove_player', { playerId: b.dataset.pid });
+          });
+        }
+
+        // 2) 제출 문장 심사함
+        const allSubs = [];
+        Object.values(teamsDetail || {}).forEach((t) => {
+          (t.submissions || []).forEach((s) => {
+            allSubs.push({ team: t, sub: s });
+          });
+        });
+        allSubs.sort((a, b) => {
+          if (a.sub.status === 'pending' && b.sub.status !== 'pending') return -1;
+          if (a.sub.status !== 'pending' && b.sub.status === 'pending') return 1;
+          return (b.sub.submittedAt || 0) - (a.sub.submittedAt || 0);
+        });
+
+        const pendingCount = allSubs.filter((x) => x.sub.status === 'pending').length;
+        $('pending-sub-badge').textContent = `대기 중 ${pendingCount}건`;
+        $('pending-sub-badge').className = pendingCount > 0
+          ? 'px-3 py-1 rounded-full bg-rose-500 text-white text-xs font-black animate-pulse'
+          : 'px-3 py-1 rounded-full bg-slate-800 text-slate-300 text-xs font-black';
+
+        if (allSubs.length === 0) {
+          $('submissions-panel').innerHTML = '<div class="col-span-full text-xs text-slate-500 py-3">아직 제출된 영어 문장이 없습니다.</div>';
+        } else {
+          $('submissions-panel').innerHTML = allSubs.map(({ team, sub }) => {
+            const isPending = sub.status === 'pending';
+            const badge = sub.status === 'approved'
+              ? '<span class="px-2 py-0.5 rounded bg-emerald-500/25 text-emerald-300 text-[11px] font-black">✅ 승인완료</span>'
+              : sub.status === 'rejected'
+                ? '<span class="px-2 py-0.5 rounded bg-rose-500/25 text-rose-300 text-[11px] font-black">✏️ 수정요청됨</span>'
+                : '<span class="px-2 py-0.5 rounded bg-amber-400 text-slate-950 text-[11px] font-black">⏳ 심사 대기</span>';
+            return `
+              <div class="p-4 rounded-2xl border ${isPending ? 'bg-slate-950 border-amber-400' : 'bg-slate-950/60 border-slate-800'} space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-2">
+                    <span class="px-2 py-0.5 rounded-lg text-xs font-black text-white" style="background:${team.color}">${team.name}</span>
+                    <span class="text-xs text-slate-400">제출자: ${sub.studentName} · 필수: <strong class="text-amber-300">${team.requiredWord}</strong></span>
+                  </div>
+                  ${badge}
+                </div>
+                <div class="text-lg font-black text-white bg-slate-900 px-3 py-2 rounded-xl border border-slate-700">"${sub.sentence}"</div>
+                ${isPending ? `
+                  <div class="flex gap-2 pt-1">
+                    <button data-tid="${team.id}" data-sid="${sub.id}" class="approve-sub-btn flex-1 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-black">
+                      ✅ 통과 승인 (+100점)
+                    </button>
+                    <button data-tid="${team.id}" data-sid="${sub.id}" class="reject-sub-btn px-3.5 py-2 rounded-xl bg-rose-500/20 hover:bg-rose-500/35 border border-rose-400/50 text-rose-200 text-xs font-black">
+                      ✏️ 수정 요청
+                    </button>
+                  </div>
+                ` : (sub.feedback ? `<div class="text-xs text-sky-300">💬 피드백: ${sub.feedback}</div>` : '')}
+              </div>
+            `;
+          }).join('');
+
+          document.querySelectorAll('.approve-sub-btn').forEach((b) => {
+            b.onclick = () => adminCmd('review_submission', { teamId: b.dataset.tid, subId: b.dataset.sid, approved: true });
+          });
+          document.querySelectorAll('.reject-sub-btn').forEach((b) => {
+            b.onclick = () => {
+              const fb = prompt('학생들에게 보낼 수정 피드백을 입력하세요:', '문법이나 철자를 조금만 다듬어서 다시 제출해 보세요!');
+              if (fb !== null) adminCmd('review_submission', { teamId: b.dataset.tid, subId: b.dataset.sid, approved: false, feedback: fb });
+            };
+          });
+        }
+
+        // 3) 조별 현황판
+        const teamsArr = (meta.teams || []).map((tm) => {
+          const detail = teamsDetail[tm.id] || tm;
+          const members = players.filter((p) => p.teamId === tm.id).map((p) => p.name);
+          return { tm, detail, members };
+        }).sort((a, b) => (b.detail.score || 0) - (a.detail.score || 0));
+
+        if (teamsArr.length === 0) {
+          $('teams-board').innerHTML = '<div class="col-span-full bg-slate-900 border border-slate-800 rounded-3xl p-8 text-center text-sm text-slate-400">아직 조가 편성되지 않았습니다. 위에서 [🎲 랜덤 조 배정]을 눌러주세요!</div>';
+        } else {
+          $('teams-board').innerHTML = teamsArr.map(({ tm, detail, members }, idx) => {
+            const unlim = detail.unlimitedLetters || [];
+            const counted = detail.countedLetters || {};
+            const countedStr = CFG.countedLetters.map((l) => `${l}:${counted[l] || 0}`).join(' ');
+            const relayDone = (detail.relayCompleted || []).length;
+            const approvedCnt = (detail.submissions || []).filter((s) => s.status === 'approved').length;
+
+            return `
+              <div class="bg-slate-900 border-2 rounded-3xl p-4 space-y-3 shadow-lg" style="border-color:${tm.color}88">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-2">
+                    <span class="w-7 h-7 rounded-xl flex items-center justify-center text-xs font-black text-white" style="background:${tm.color}">${idx + 1}</span>
+                    <div>
+                      <div class="font-black text-white text-base">${tm.name}</div>
+                      <div class="text-[11px] text-slate-400">${members.join(', ') || '조원 없음'}</div>
+                    </div>
+                  </div>
+                  <div class="text-right">
+                    <div class="text-xl font-black text-amber-300">⭐ ${detail.score || 0}</div>
+                    <div class="text-[10px] text-emerald-300 font-bold">승인 문장 ${approvedCnt}건</div>
+                  </div>
+                </div>
+
+                <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-950 border border-slate-800">
+                  <div class="text-xs">
+                    <span class="text-slate-400">필수 단어:</span>
+                    <strong class="text-amber-300 text-sm tracking-wider ml-1">${tm.requiredWord}</strong>
+                    <span class="text-slate-400 text-[11px]">(${tm.requiredMeaning || ''})</span>
+                  </div>
+                  <button data-tid="${tm.id}" data-word="${tm.requiredWord}" data-meaning="${tm.requiredMeaning || ''}" class="edit-word-btn px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[10px] font-bold text-sky-300">수정</button>
+                </div>
+
+                <div class="grid grid-cols-3 gap-1.5 text-center text-[11px]">
+                  <div class="p-2 rounded-xl bg-slate-950/70 border border-slate-800">
+                    <div class="text-slate-400">일반 알파벳</div>
+                    <div class="font-black text-sky-300 text-sm">${unlim.length} / 18</div>
+                  </div>
+                  <div class="p-2 rounded-xl bg-slate-950/70 border border-slate-800">
+                    <div class="text-slate-400">8대 특별실</div>
+                    <div class="font-black text-emerald-300 text-sm">${relayDone} / 8</div>
+                  </div>
+                  <div class="p-2 rounded-xl bg-slate-950/70 border border-slate-800">
+                    <div class="text-slate-400">만능 조커</div>
+                    <div class="font-black text-purple-300 text-sm">★ ×${detail.jokerCount || 0}</div>
+                  </div>
+                </div>
+
+                <div class="text-[11px] font-mono text-emerald-200 bg-slate-950/60 px-2.5 py-1.5 rounded-xl border border-slate-800">
+                  다빈도: ${countedStr}
+                </div>
+
+                <div class="text-[11px] text-slate-400 truncate">
+                  최근: ${(detail.logs && detail.logs[0]) ? detail.logs[0].text : '대기 중'}
+                </div>
+              </div>
+            `;
+          }).join('');
+
+          document.querySelectorAll('.edit-word-btn').forEach((b) => {
+            b.onclick = () => {
+              const nw = prompt('새 영단어를 입력하세요 (영문 대문자):', b.dataset.word);
+              if (!nw) return;
+              const nm = prompt('단어 뜻을 입력하세요:', b.dataset.meaning || '') || '';
+              adminCmd('update_team_word', { teamId: b.dataset.tid, word: nw, meaning: nm });
+            };
+          });
+        }
+      }
+
+      // 버튼 이벤트 연결
+      $('btn-add-demo').addEventListener('click', () => adminCmd('add_demo_players', { count: 6 }));
+      $('btn-assign-teams').addEventListener('click', () => {
+        const teamCount = Number($('sel-team-count').value || 7);
+        adminCmd('assign_teams', { teamCount });
+      });
+      $('btn-start-game').addEventListener('click', () => {
+        if (!latestData || !latestData.meta || (latestData.meta.teams || []).length === 0) {
+          alert('먼저 [🎲 랜덤 조 배정]을 눌러 조를 편성해 주세요!');
+          return;
+        }
+        const durationMinutes = Number($('sel-duration').value || 30);
+        adminCmd('start_game', { durationMinutes });
+      });
+      $('btn-end-game').addEventListener('click', () => {
+        if (confirm('게임을 종료하고 학생 화면에 종료 안내를 띄울까요?')) adminCmd('end_game');
+      });
+      $('btn-reset-keep').addEventListener('click', () => {
+        if (confirm('접속 학생 명단은 유지하고 조 편성과 점수만 초기화할까요?')) adminCmd('reset_all', { keepPlayers: true });
+      });
+      $('btn-reset-all').addEventListener('click', () => {
+        if (confirm('학생 명단 포함 모든 데이터를 완전히 초기화할까요?')) adminCmd('reset_all', { keepPlayers: false });
+      });
+      $('btn-send-broadcast').addEventListener('click', () => {
+        const text = ($('input-broadcast').value || '').trim();
+        if (!text) return;
+        adminCmd('broadcast', { text });
+        $('input-broadcast').value = '';
+      });
+
+      // 대형 입장 QR 띄우기
+      $('btn-show-entry-qr').addEventListener('click', () => {
+        const studentUrl = new URL('./index.html', window.location.href).href;
+        $('entry-url-text').textContent = studentUrl;
+        const canvas = $('entry-qr-canvas');
+        const ctx = canvas.getContext('2d');
+        const size = 300;
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, size, size);
+        const qr = window.qrcode(0, 'M');
+        qr.addData(studentUrl);
+        qr.make();
+        const count = qr.getModuleCount();
+        const quiet = 3;
+        const cell = Math.floor(size / (count + quiet * 2));
+        const offset = Math.floor((size - cell * count) / 2);
+        ctx.fillStyle = '#000000';
+        for (let r = 0; r < count; r++) {
+          for (let c = 0; c < count; c++) {
+            if (qr.isDark(r, c)) ctx.fillRect(offset + c * cell, offset + r * cell, cell, cell);
+          }
+        }
+        $('entry-qr-modal').classList.remove('hidden');
+      });
+      $('btn-close-qr').addEventListener('click', () => $('entry-qr-modal').classList.add('hidden'));
+    })();
+  </script>
+</body>
+</html>

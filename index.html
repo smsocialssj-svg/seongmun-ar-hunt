@@ -1,0 +1,1760 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>성문중 AR 알파벳 트레저 헌트</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+  <script src="./config.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;700;900&display=swap');
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      background: #060b18; color: #f8fafc;
+      font-family: 'Noto Sans KR', sans-serif;
+      overflow: hidden;
+    }
+    .title-font { font-family: 'Jua', 'Noto Sans KR', sans-serif; }
+
+    /* 라이브 AR 카메라 배경 */
+    #camera-video {
+      position: fixed; inset: 0; width: 100%; height: 100%;
+      object-fit: cover; z-index: 1; background: #060b18;
+    }
+    #camera-dim {
+      position: fixed; inset: 0; z-index: 2; pointer-events: none;
+      background: radial-gradient(circle at center, rgba(6,11,24,0.12) 38%, rgba(6,11,24,0.72) 100%);
+    }
+
+    /* 스캔 레이저 라인 */
+    @keyframes scanLaser {
+      0% { top: 8%; opacity: 0.3; }
+      50% { top: 88%; opacity: 1; }
+      100% { top: 8%; opacity: 0.3; }
+    }
+    .scan-laser {
+      position: absolute; left: 6%; right: 6%; height: 3px;
+      background: linear-gradient(90deg, transparent, #38bdf8, #34d399, #38bdf8, transparent);
+      box-shadow: 0 0 16px #38bdf8;
+      animation: scanLaser 2.2s ease-in-out infinite;
+    }
+
+    /* 함정 AR 글리치 & 안개 효과 */
+    @keyframes glitchShake {
+      0% { transform: translate(0,0); }
+      25% { transform: translate(-4px, 3px); }
+      50% { transform: translate(4px, -3px); }
+      75% { transform: translate(-3px, -2px); }
+      100% { transform: translate(0,0); }
+    }
+    .trap-glitch { animation: glitchShake 0.14s infinite; }
+
+    /* AR 터치 파밍 버블 */
+    @keyframes popIn {
+      0% { transform: scale(0.3); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .ar-bubble {
+      position: absolute;
+      display: flex; align-items: center; justify-content: center;
+      border-radius: 9999px;
+      font-weight: 900;
+      cursor: pointer;
+      animation: popIn 0.2s ease-out;
+      touch-action: manipulation;
+    }
+    .ar-bubble:active { transform: scale(0.85); }
+
+    /* 스크롤바 숨김 */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body>
+  <!-- 후면 카메라 스트림 (스캔 & AR 미션 배경) -->
+  <video id="camera-video" autoplay playsinline muted></video>
+  <canvas id="qr-work-canvas" class="hidden"></canvas>
+  <div id="camera-dim"></div>
+
+  <!-- ===================================================================== -->
+  <!-- 1) 입장 & 대기실(로비) 오버레이                                        -->
+  <!-- ===================================================================== -->
+  <div id="screen-lobby" class="fixed inset-0 z-40 flex flex-col items-center justify-center p-5 bg-slate-950/95 overflow-y-auto">
+    <div class="w-full max-w-md bg-slate-900/90 border border-sky-500/40 rounded-3xl p-6 shadow-2xl">
+      <div class="text-center mb-5">
+        <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-sky-500/15 border border-sky-400/40 text-sky-300 text-xs font-bold mb-2">
+          <span>🏫</span><span>성문중학교 STEAM AR 활동</span><span>✨</span>
+        </div>
+        <h1 class="title-font text-3xl text-white tracking-wide">알파벳 트레저 헌트</h1>
+        <p class="text-xs text-slate-300 mt-1">학교 곳곳의 50장 AR 카드 &amp; 8대 특별실 미션을 깨고 영어 문장을 완성하세요!</p>
+      </div>
+
+      <!-- 이름 입력 폼 -->
+      <div id="lobby-join-box" class="space-y-3">
+        <div>
+          <label class="block text-xs font-bold text-sky-300 mb-1.5">학년-반 이름 (예: 1-2 홍길동)</label>
+          <input id="input-player-name" type="text" maxlength="20" placeholder="예: 1-2 김성문"
+            class="w-full px-4 py-3.5 rounded-2xl bg-slate-800 border border-slate-600 focus:border-sky-400 focus:outline-none text-white font-bold text-base">
+        </div>
+        <button id="btn-join-lobby" type="button"
+          class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-sky-500 to-emerald-500 hover:from-sky-400 hover:to-emerald-400 text-slate-950 font-black text-base shadow-lg active:scale-95 transition">
+          🚀 대기실 입장하기
+        </button>
+        <div class="pt-2 border-t border-slate-800 flex items-center justify-between text-xs text-slate-400">
+          <button id="btn-solo-practice" type="button" class="text-amber-300 hover:text-amber-200 font-bold underline">
+            🧪 혼자 체험(연습) 모드
+          </button>
+          <a href="./admin.html" class="text-slate-400 hover:text-sky-300 font-bold">선생님 콘솔 →</a>
+        </div>
+      </div>
+
+      <!-- 입장 후 대기 화면 -->
+      <div id="lobby-wait-box" class="hidden space-y-4 text-center">
+        <div class="p-4 rounded-2xl bg-slate-800/80 border border-slate-700">
+          <div class="text-xs text-slate-400">입장 완료!</div>
+          <div id="wait-player-name" class="text-xl font-black text-sky-300 mt-0.5"></div>
+          <div class="mt-2 inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 text-xs font-bold">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+            현재 접속 학생 <span id="wait-player-count">1</span>명
+          </div>
+        </div>
+
+        <div id="wait-team-card" class="hidden p-4 rounded-2xl border-2 text-left">
+          <div class="text-xs font-bold opacity-80">우리 조 배정 완료!</div>
+          <div id="wait-team-name" class="title-font text-2xl mt-0.5"></div>
+          <div class="text-xs mt-1 text-slate-200">조원: <span id="wait-teammates" class="font-bold"></span></div>
+          <div class="mt-2.5 p-2.5 rounded-xl bg-slate-950/60 border border-white/15 flex items-center justify-between">
+            <span class="text-xs text-slate-300">필수 포함 영단어</span>
+            <span id="wait-required-word" class="text-lg font-black tracking-widest text-amber-300"></span>
+          </div>
+        </div>
+
+        <div id="wait-status-msg" class="text-sm font-bold text-amber-200 animate-pulse">
+          ⏳ 선생님이 [랜덤 조 배정] 및 [게임 시작]을 누르면 자동으로 출발합니다!
+        </div>
+
+        <button id="btn-change-name" type="button" class="text-xs text-slate-400 underline">이름 다시 입력</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 2) 메인 게임 화면 (상단 HUD + 탭 컨텐츠 + 하단 네비게이션)              -->
+  <!-- ===================================================================== -->
+  <div id="screen-game" class="hidden fixed inset-0 z-10 flex flex-col">
+    <!-- 상단 HUD -->
+    <header class="shrink-0 px-3 pt-2.5 pb-2 bg-slate-950/85 backdrop-blur-md border-b border-white/10">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 min-w-0">
+          <span id="hud-team-badge" class="px-2.5 py-1 rounded-xl text-xs font-black text-white shadow truncate">1조</span>
+          <div class="min-w-0">
+            <div class="text-[11px] text-slate-300 truncate">필수단어 <span id="hud-req-word" class="font-black text-amber-300 tracking-wider">SCIENCE</span></div>
+            <div class="text-[10px] text-slate-400 truncate" id="hud-my-info">학생</div>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <div class="px-2.5 py-1 rounded-xl bg-amber-500/20 border border-amber-400/40 text-amber-300 text-xs font-black">
+            ⭐ <span id="hud-score">0</span>
+          </div>
+          <div id="hud-timer" class="px-2.5 py-1 rounded-xl bg-slate-800 border border-slate-600 text-sky-300 text-xs font-mono font-black">
+            30:00
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- 중앙 컨텐츠 영역 -->
+    <main class="relative flex-1 overflow-hidden">
+
+      <!-- [탭 1] AR 카메라 스캐너 -->
+      <section id="tab-scan" class="absolute inset-0 flex flex-col justify-between p-4">
+        <!-- 상단 진행 중 릴레이 퀵 안내 -->
+        <div id="scan-relay-banner" class="hidden bg-emerald-950/90 border border-emerald-400/60 rounded-2xl px-3.5 py-2.5 backdrop-blur-md shadow-lg">
+          <div class="text-[11px] font-black text-emerald-300">🏃‍♂️ 진행 중인 성문중 릴레이 미션</div>
+          <div id="scan-relay-list" class="text-xs text-white font-bold mt-0.5"></div>
+        </div>
+
+        <!-- 중앙 AR 스캔 프레임 -->
+        <div class="my-auto flex flex-col items-center">
+          <div class="relative w-64 h-64 sm:w-72 sm:h-72 rounded-3xl border-2 border-sky-400/70 shadow-[0_0_40px_rgba(56,189,248,0.28)] overflow-hidden bg-slate-950/10">
+            <div class="absolute top-0 left-0 w-7 h-7 border-t-4 border-l-4 border-emerald-400 rounded-tl-2xl"></div>
+            <div class="absolute top-0 right-0 w-7 h-7 border-t-4 border-r-4 border-emerald-400 rounded-tr-2xl"></div>
+            <div class="absolute bottom-0 left-0 w-7 h-7 border-b-4 border-l-4 border-emerald-400 rounded-bl-2xl"></div>
+            <div class="absolute bottom-0 right-0 w-7 h-7 border-b-4 border-r-4 border-emerald-400 rounded-br-2xl"></div>
+            <div class="scan-laser"></div>
+            <div id="camera-fallback-msg" class="hidden absolute inset-0 flex flex-col items-center justify-center p-4 text-center bg-slate-950/85">
+              <div class="text-2xl mb-1">📷</div>
+              <div class="text-xs font-bold text-slate-200">카메라를 켜는 중이거나 권한이 꺼져 있습니다.</div>
+              <button id="btn-retry-camera" type="button" class="mt-2 px-3 py-1.5 rounded-xl bg-sky-500 text-slate-950 text-xs font-black">카메라 다시 켜기</button>
+            </div>
+          </div>
+          <div id="scan-status-pill" class="mt-3 px-4 py-1.5 rounded-full bg-slate-950/85 border border-sky-400/40 text-xs font-bold text-sky-200 backdrop-blur-md">
+            카드 QR 또는 8대 특별실 체크포인트 QR을 비추세요
+          </div>
+        </div>
+
+        <!-- 하단 보조 도구 (수동 코드 입력) -->
+        <div class="flex items-center justify-center gap-2">
+          <button id="btn-manual-code" type="button"
+            class="px-4 py-2.5 rounded-2xl bg-slate-900/90 hover:bg-slate-800 border border-slate-500 text-xs font-black text-white shadow-lg backdrop-blur-md">
+            ⌨️ 카드 코드 직접 입력
+          </button>
+          <button id="btn-test-demo-card" type="button"
+            class="hidden px-3.5 py-2.5 rounded-2xl bg-amber-500/25 border border-amber-400/60 text-xs font-black text-amber-200 backdrop-blur-md">
+            🎲 연습 카드 뽑기
+          </button>
+        </div>
+      </section>
+
+      <!-- [탭 2] 조 가방 & 퀘스트 -->
+      <section id="tab-bag" class="hidden absolute inset-0 bg-slate-950/94 backdrop-blur-md overflow-y-auto p-4 pb-6 space-y-4">
+        <!-- 필수 단어 & 조커 요약 -->
+        <div class="grid grid-cols-2 gap-2.5">
+          <div class="p-3.5 rounded-2xl bg-slate-900 border border-amber-400/40">
+            <div class="text-[11px] text-amber-300 font-bold">🎯 우리 조 필수 단어</div>
+            <div id="bag-req-word" class="text-xl font-black tracking-widest text-white mt-0.5">SCIENCE</div>
+            <div id="bag-req-meaning" class="text-xs text-slate-400">과학</div>
+          </div>
+          <div class="p-3.5 rounded-2xl bg-slate-900 border border-purple-400/40">
+            <div class="text-[11px] text-purple-300 font-bold">🃏 보유 만능 조커</div>
+            <div class="text-2xl font-black text-purple-200 mt-0.5">★ ×<span id="bag-joker-count">0</span></div>
+            <div class="text-[11px] text-slate-400">어떤 알파벳으로든 변신!</div>
+          </div>
+        </div>
+
+        <!-- 개수 소비형 다빈도 자음 8종 (성문중 8대 특별실) -->
+        <div class="p-3.5 rounded-2xl bg-slate-900 border border-emerald-500/40">
+          <div class="flex items-center justify-between mb-2">
+            <div class="text-xs font-black text-emerald-300">🏃‍♂️ 다빈도 자음 8종 (성문중 8대 특별실 파밍 · 개수 소비)</div>
+          </div>
+          <div id="bag-counted-grid" class="grid grid-cols-4 gap-2"></div>
+        </div>
+
+        <!-- 무한 사용 알파벳 18종 -->
+        <div class="p-3.5 rounded-2xl bg-slate-900 border border-sky-500/40">
+          <div class="text-xs font-black text-sky-300 mb-2">♾️ 일반 알파벳 18종 (해금 시 문장에 중복 사용 가능)</div>
+          <div id="bag-unlimited-grid" class="grid grid-cols-6 gap-1.5"></div>
+        </div>
+
+        <!-- 조커 연계 수집 퀘스트 -->
+        <div class="p-3.5 rounded-2xl bg-slate-900 border border-purple-500/40">
+          <div class="text-xs font-black text-purple-300 mb-2">🃏 조커 연계 수집 퀘스트 (두 알파벳 모으면 ★ 획득!)</div>
+          <div id="bag-joker-quests" class="space-y-2"></div>
+        </div>
+
+        <!-- 조 실시간 활동 기록 -->
+        <div class="p-3.5 rounded-2xl bg-slate-900 border border-slate-700">
+          <div class="text-xs font-black text-slate-300 mb-2">📡 우리 조 실시간 기록</div>
+          <div id="bag-logs" class="space-y-1 text-xs text-slate-300"></div>
+        </div>
+      </section>
+
+      <!-- [탭 3] 영어 문장 제작소 -->
+      <section id="tab-builder" class="hidden absolute inset-0 bg-slate-950/94 backdrop-blur-md overflow-y-auto p-4 pb-6 space-y-3.5">
+        <div class="p-4 rounded-2xl bg-slate-900 border border-amber-400/50">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-xs font-black text-amber-300">✍️ 2단어 이상 영어 문장 만들기</span>
+            <span class="text-xs text-slate-300">필수: <strong id="bld-req-word" class="text-amber-300">SCIENCE</strong></span>
+          </div>
+          <!-- 조립된 문장 미리보기 -->
+          <div id="bld-preview" class="min-h-[64px] mt-2 p-3 rounded-xl bg-slate-950 border border-slate-700 flex flex-wrap items-center gap-1 text-lg font-black tracking-wide text-white">
+            <span class="text-sm font-normal text-slate-500">아래 보유 알파벳 타일을 눌러 문장을 조립하세요...</span>
+          </div>
+
+          <!-- 조건 실시간 체크 배지 -->
+          <div class="mt-2.5 flex flex-wrap gap-1.5 text-[11px] font-bold">
+            <span id="chk-req-word" class="px-2.5 py-1 rounded-full bg-slate-800 text-slate-400">⬜ 필수 단어 포함</span>
+            <span id="chk-two-words" class="px-2.5 py-1 rounded-full bg-slate-800 text-slate-400">⬜ 2단어 이상</span>
+          </div>
+
+          <!-- 조작 버튼 -->
+          <div class="mt-3 grid grid-cols-3 gap-2">
+            <button id="btn-bld-space" type="button" class="py-2.5 rounded-xl bg-sky-500/20 border border-sky-400/50 text-sky-200 text-xs font-black active:scale-95">
+              ␣ 띄어쓰기
+            </button>
+            <button id="btn-bld-back" type="button" class="py-2.5 rounded-xl bg-slate-800 border border-slate-600 text-slate-200 text-xs font-black active:scale-95">
+              ⌫ 지우기
+            </button>
+            <button id="btn-bld-clear" type="button" class="py-2.5 rounded-xl bg-rose-500/20 border border-rose-400/40 text-rose-200 text-xs font-black active:scale-95">
+              🗑️ 초기화
+            </button>
+          </div>
+        </div>
+
+        <!-- 사용 가능한 알파벳 타일 키패드 -->
+        <div class="p-3.5 rounded-2xl bg-slate-900 border border-slate-700 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-black text-emerald-300">보유 알파벳 타일 (눌러서 입력)</span>
+            <button id="btn-use-joker" type="button" class="px-2.5 py-1 rounded-lg bg-purple-600 hover:bg-purple-500 disabled:opacity-40 text-white text-xs font-black">
+              🃏 조커 ★ 쓰기 (<span id="bld-joker-left">0</span>)
+            </button>
+          </div>
+          <div id="bld-tiles" class="grid grid-cols-6 gap-1.5"></div>
+        </div>
+
+        <!-- 제출 버튼 -->
+        <button id="btn-submit-sentence" type="button" disabled
+          class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-amber-400 to-emerald-400 disabled:from-slate-700 disabled:to-slate-700 disabled:text-slate-400 text-slate-950 font-black text-base shadow-xl active:scale-95 transition">
+          📤 선생님께 문장 제출하기
+        </button>
+
+        <!-- 제출 내역 & 선생님 심사 결과 -->
+        <div class="p-3.5 rounded-2xl bg-slate-900 border border-slate-700">
+          <div class="text-xs font-black text-slate-300 mb-2">📬 제출 내역 &amp; 선생님 피드백</div>
+          <div id="bld-submissions" class="space-y-2 text-xs"></div>
+        </div>
+      </section>
+    </main>
+
+    <!-- 하단 3개 탭 바 -->
+    <nav class="shrink-0 grid grid-cols-3 bg-slate-950/95 border-t border-white/10 pb-safe">
+      <button data-tab="scan" class="tab-btn py-3 flex flex-col items-center gap-0.5 text-sky-400 font-black">
+        <span class="text-lg">📷</span><span class="text-[11px]">AR 스캔</span>
+      </button>
+      <button data-tab="bag" class="tab-btn py-3 flex flex-col items-center gap-0.5 text-slate-400 font-bold">
+        <span class="text-lg">🎒</span><span class="text-[11px]">조 가방</span>
+      </button>
+      <button data-tab="builder" class="tab-btn py-3 flex flex-col items-center gap-0.5 text-slate-400 font-bold">
+        <span class="text-lg">✍️</span><span class="text-[11px]">문장 제작</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 3) AR 미션 인터랙티브 모달 (6종 미션 + AR 터치 게임)                   -->
+  <!-- ===================================================================== -->
+  <div id="mission-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm">
+    <div id="mission-card-box" class="w-full max-w-md max-h-[88vh] overflow-y-auto bg-slate-900/95 border-2 border-sky-400/70 rounded-3xl p-5 shadow-2xl">
+      <div id="mission-body"></div>
+    </div>
+  </div>
+
+  <!-- AR 터치 파밍 풀스크린 미니게임 레이어 (카메라 위에서 버블 터치!) -->
+  <div id="ar-touch-game" class="hidden fixed inset-0 z-50 flex flex-col">
+    <div class="shrink-0 p-3.5 bg-slate-950/85 backdrop-blur-md border-b border-emerald-400/50 flex items-center justify-between">
+      <div>
+        <div id="tg-title" class="text-xs font-black text-emerald-300">AR 터치 파밍</div>
+        <div class="text-sm font-black text-white">목표 [<span id="tg-letter" class="text-amber-300 text-lg">S</span>]만 빠르게 터치! 💣 피하기</div>
+      </div>
+      <div class="flex items-center gap-2">
+        <div class="px-3 py-1 rounded-xl bg-amber-500/20 border border-amber-400 text-amber-300 font-black text-sm">
+          점수 <span id="tg-score">0</span>
+        </div>
+        <div class="px-3 py-1 rounded-xl bg-rose-500/25 border border-rose-400 text-rose-200 font-mono font-black text-sm">
+          <span id="tg-time">12</span>s
+        </div>
+      </div>
+    </div>
+    <div id="tg-arena" class="relative flex-1 overflow-hidden"></div>
+  </div>
+
+  <!-- 조커 변신 글자 선택 모달 -->
+  <div id="joker-picker-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85">
+    <div class="w-full max-w-sm bg-slate-900 border-2 border-purple-400 rounded-3xl p-5">
+      <div class="text-center mb-3">
+        <div class="text-lg font-black text-purple-300">🃏 조커 ★ 변신할 알파벳 선택</div>
+        <div class="text-xs text-slate-300">원하는 A~Z 글자를 하나 고르세요!</div>
+      </div>
+      <div id="joker-picker-grid" class="grid grid-cols-6 gap-1.5 mb-3"></div>
+      <button id="btn-joker-cancel" type="button" class="w-full py-2.5 rounded-xl bg-slate-800 text-slate-300 text-xs font-bold">취소</button>
+    </div>
+  </div>
+
+  <!-- 수동 코드 입력 모달 -->
+  <div id="manual-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85">
+    <div class="w-full max-w-sm bg-slate-900 border border-sky-400/60 rounded-3xl p-5 space-y-3">
+      <div class="text-base font-black text-sky-300">⌨️ 카드 코드 직접 입력</div>
+      <p class="text-xs text-slate-300">카드 아래에 적힌 번호(예: <code class="text-amber-300">SM-01</code>) 또는 특별실 코드(예: <code class="text-emerald-300">LOC-ART</code>)를 입력하세요.</p>
+      <input id="input-manual-code" type="text" placeholder="예: SM-19 또는 LOC-SCI"
+        class="w-full px-3.5 py-3 rounded-xl bg-slate-800 border border-slate-600 text-white font-mono uppercase font-black">
+      <div class="grid grid-cols-2 gap-2">
+        <button id="btn-manual-cancel" type="button" class="py-2.5 rounded-xl bg-slate-800 text-slate-300 text-xs font-bold">닫기</button>
+        <button id="btn-manual-go" type="button" class="py-2.5 rounded-xl bg-sky-500 text-slate-950 text-xs font-black">인식하기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 선생님 전체 공지 토스트 -->
+  <div id="broadcast-toast" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-50 w-[92vw] max-w-md bg-indigo-950/95 border-2 border-amber-400 rounded-2xl p-3.5 shadow-2xl">
+    <div class="flex items-start justify-between gap-2">
+      <div>
+        <div class="text-[11px] font-black text-amber-300">📢 선생님 전체 공지</div>
+        <div id="broadcast-text" class="text-sm font-bold text-white mt-0.5"></div>
+      </div>
+      <button id="btn-broadcast-close" type="button" class="text-xs px-2 py-1 rounded bg-slate-800 text-slate-300">✕</button>
+    </div>
+  </div>
+
+  <!-- 게임 종료 결과 오버레이 -->
+  <div id="screen-ended" class="hidden fixed inset-0 z-45 flex items-center justify-center p-5 bg-slate-950/92">
+    <div class="w-full max-w-md bg-slate-900 border-2 border-amber-400 rounded-3xl p-6 text-center space-y-4">
+      <div class="text-4xl">🏆</div>
+      <h2 class="title-font text-3xl text-amber-300">탐험 종료!</h2>
+      <p class="text-sm text-slate-200">모두 수고했습니다! 교실 대형 화면에서 최종 순위와 멋진 영어 문장들을 함께 확인해 보세요.</p>
+      <div class="p-4 rounded-2xl bg-slate-800 border border-slate-700">
+        <div id="end-team-name" class="text-lg font-black text-sky-300"></div>
+        <div class="text-2xl font-black text-amber-300 mt-1">최종 점수: <span id="end-team-score">0</span>점</div>
+      </div>
+      <button id="btn-end-close" type="button" class="w-full py-3 rounded-2xl bg-slate-800 text-slate-200 text-xs font-bold">우리 조 기록 계속 보기</button>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const CFG = window.SEONGMUN_CONFIG;
+      const urlApiOverride = new URLSearchParams(window.location.search).get('api');
+      const API = (urlApiOverride || (CFG.meta && CFG.meta.apiUrl) || '/api/seongmun-sync').trim();
+      const JSON_POST_HEADERS = { 'Content-Type': 'text/plain;charset=utf-8' };
+      const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+      const COUNTED_SET = new Set(CFG.countedLetters);
+      const UNLIMITED_LIST = ALPHABET.filter((ch) => !COUNTED_SET.has(ch));
+
+      // 로컬 상태
+      const STORAGE_PID = 'sm_ar_player_id';
+      const STORAGE_NAME = 'sm_ar_player_name';
+      let playerId = localStorage.getItem(STORAGE_PID) || ('p_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7));
+      localStorage.setItem(STORAGE_PID, playerId);
+
+      let playerName = localStorage.getItem(STORAGE_NAME) || '';
+      let joinedLobby = false;
+      let soloPractice = false;
+      let currentTab = 'scan';
+      let roomMeta = null;
+      let myTeam = null;
+      let teammates = [];
+      let lastBroadcastNonce = 0;
+      let lastResetNonce = 0;
+      let endedDismissed = false;
+
+      // 카메라 & 스캔 제어
+      let cameraStream = null;
+      let scanLoopId = null;
+      let barcodeDetector = null;
+      let scanCooldownUntil = 0;
+      let trapLockUntil = 0;
+      let missionOpen = false;
+      let lastFarmTime = {}; // locationId -> timestamp
+
+      // 문장 조립 토큰 [{ ch: 'A', isJoker: false, isSpace: false }]
+      let builderTokens = [];
+
+      // 효과음 (WebAudio)
+      function playTone(freqs, dur = 0.12, type = 'sine') {
+        try {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          const ctx = new AC();
+          const now = ctx.currentTime;
+          freqs.forEach((f, idx) => {
+            const o = ctx.createOscillator();
+            const g = ctx.createGain();
+            o.type = type;
+            o.frequency.setValueAtTime(f, now + idx * 0.08);
+            g.gain.setValueAtTime(0.09, now + idx * 0.08);
+            g.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.08 + dur);
+            o.connect(g); g.connect(ctx.destination);
+            o.start(now + idx * 0.08);
+            o.stop(now + idx * 0.08 + dur + 0.02);
+          });
+          setTimeout(() => { try { ctx.close(); } catch (_) {} }, 1000);
+        } catch (_) {}
+      }
+
+      const $ = (id) => document.getElementById(id);
+
+      // =====================================================================
+      // API 통신 & 혼자 체험(연습) 모드 처리
+      // =====================================================================
+      async function apiFetch(url, opts = {}) {
+        const res = await fetch(url, { ...opts, cache: 'no-store' });
+        return res.json();
+      }
+
+      function initSoloPractice() {
+        soloPractice = true;
+        playerName = ($('input-player-name').value || '').trim() || '성문 체험학생';
+        const now = Date.now();
+        roomMeta = {
+          status: 'playing',
+          durationMinutes: 30,
+          startedAt: now,
+          endAt: now + 30 * 60 * 1000,
+          resetNonce: 0,
+          teams: [{ id: 'solo', name: '연습조 스타', color: '#0ea5e9', requiredWord: 'SCIENCE', requiredMeaning: '과학', memberIds: [playerId] }]
+        };
+        myTeam = {
+          id: 'solo', name: '연습조 스타', color: '#0ea5e9',
+          requiredWord: 'SCIENCE', requiredMeaning: '과학',
+          unlimitedLetters: ['I', 'E'],
+          countedLetters: { C: 1 },
+          jokerCount: 0,
+          jokerRegistered: [],
+          jokerClaimed: [],
+          relayUnlocked: [],
+          relayCompleted: [],
+          completedCards: [],
+          submissions: [],
+          score: 0,
+          logs: [{ time: now, text: '혼자 체험 모드를 시작했습니다! 카드를 스캔하거나 연습 카드를 뽑아보세요.' }]
+        };
+        teammates = [{ id: playerId, name: playerName }];
+        $('btn-test-demo-card').classList.remove('hidden');
+        enterGameScreen();
+      }
+
+      async function sendTeamEvent(eventType, payload) {
+        const txId = 'tx_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+        if (soloPractice) {
+          applyLocalSoloEvent(eventType, payload);
+          renderAllGameUI();
+          return;
+        }
+        if (!myTeam) return;
+        try {
+          const data = await apiFetch(`${API}?action=team_event`, {
+            method: 'POST',
+            headers: JSON_POST_HEADERS,
+            body: JSON.stringify({
+              playerId,
+              teamId: myTeam.id,
+              studentName: playerName,
+              txId,
+              eventType,
+              payload
+            })
+          });
+          if (data && data.ok && data.team) {
+            myTeam = data.team;
+            renderAllGameUI();
+          }
+        } catch (_) {}
+      }
+
+      function applyLocalSoloEvent(eventType, payload) {
+        const addU = (arr, v) => { if (v && !arr.includes(v)) arr.push(v); };
+        const log = (t) => { myTeam.logs.unshift({ time: Date.now(), text: t }); };
+        if (eventType === 'unlock_letter') {
+          if (!myTeam.unlimitedLetters.includes(payload.letter)) {
+            myTeam.unlimitedLetters.push(payload.letter);
+            myTeam.score += (payload.points || 20);
+            log(`알파벳 [${payload.letter}] 해금! (+${payload.points || 20}점)`);
+          }
+          addU(myTeam.completedCards, payload.cardId);
+        } else if (eventType === 'register_relay') {
+          addU(myTeam.relayUnlocked, payload.locationId);
+          addU(myTeam.completedCards, payload.cardId);
+          myTeam.score += 10;
+          log(`[${payload.locName} · ${payload.letter}] 이동 미션 지령 획득!`);
+        } else if (eventType === 'farm_counted') {
+          myTeam.countedLetters[payload.letter] = (myTeam.countedLetters[payload.letter] || 0) + payload.count;
+          addU(myTeam.relayCompleted, payload.locationId);
+          myTeam.score += (payload.points || payload.count * 15);
+          log(`[${payload.locName}] AR 터치 게임으로 [${payload.letter}] ×${payload.count} 수집!`);
+        } else if (eventType === 'register_joker') {
+          addU(myTeam.jokerRegistered, payload.jokerId);
+          addU(myTeam.completedCards, payload.cardId);
+          log(`조커 퀘스트(${(payload.require || []).join('+')}) 발견!`);
+        } else if (eventType === 'claim_joker') {
+          if (!myTeam.jokerClaimed.includes(payload.jokerId)) {
+            addU(myTeam.jokerClaimed, payload.jokerId);
+            myTeam.jokerCount += 1;
+            myTeam.score += 50;
+            log(`🃏 조커 퀘스트 완료! 만능 ★ +1 (+50점)`);
+          }
+        } else if (eventType === 'chance_bonus') {
+          if (!myTeam.completedCards.includes(payload.cardId)) {
+            addU(myTeam.completedCards, payload.cardId);
+            if (payload.letter) {
+              myTeam.countedLetters[payload.letter] = (myTeam.countedLetters[payload.letter] || 0) + 1;
+              log(`🎁 행운 상자에서 [${payload.letter}] +1 획득!`);
+            } else {
+              log(`🧭 비밀 힌트 카드 발견!`);
+            }
+            myTeam.score += (payload.points || 20);
+          }
+        } else if (eventType === 'trap_result') {
+          addU(myTeam.completedCards, payload.cardId);
+          if (payload.escaped) { myTeam.score += 15; log(`🛡️ 함정 방어 퀴즈 성공! (+15점)`); }
+          else log(`⚠️ 함정 카드에 걸림`);
+        } else if (eventType === 'submit_sentence') {
+          myTeam.submissions.unshift({
+            id: 'solo_' + Date.now(),
+            sentence: payload.sentence,
+            studentName: playerName,
+            status: 'approved',
+            feedback: '🎉 연습 모드 자동 승인! 멋진 영어 문장입니다!',
+            submittedAt: Date.now()
+          });
+          myTeam.score += 100;
+          log(`🏆 문장 제출 완료: "${payload.sentence}" (+100점)`);
+        }
+      }
+
+      // =====================================================================
+      // 로비 & 실시간 동기화 폴링
+      // =====================================================================
+      if (playerName) $('input-player-name').value = playerName;
+
+      $('btn-join-lobby').addEventListener('click', async () => {
+        const name = ($('input-player-name').value || '').trim();
+        if (!name) { alert('학년-반과 이름을 입력해 주세요! (예: 1-2 홍길동)'); return; }
+        playerName = name;
+        localStorage.setItem(STORAGE_NAME, name);
+        $('btn-join-lobby').disabled = true;
+        $('btn-join-lobby').textContent = '접속 중...';
+        try {
+          const data = await apiFetch(`${API}?action=join`, {
+            method: 'POST',
+            headers: JSON_POST_HEADERS,
+            body: JSON.stringify({ playerId, name })
+          });
+          if (data && data.ok) {
+            joinedLobby = true;
+            $('lobby-join-box').classList.add('hidden');
+            $('lobby-wait-box').classList.remove('hidden');
+            $('wait-player-name').textContent = playerName;
+            pollServerState();
+          } else {
+            alert(data.error || '접속에 실패했습니다.');
+          }
+        } catch (_) {
+          alert('서버와 연결할 수 없습니다. 와이파이를 확인하거나 [혼자 체험 모드]를 이용해 보세요.');
+        } finally {
+          $('btn-join-lobby').disabled = false;
+          $('btn-join-lobby').textContent = '🚀 대기실 입장하기';
+        }
+      });
+
+      $('btn-change-name').addEventListener('click', () => {
+        joinedLobby = false;
+        $('lobby-wait-box').classList.add('hidden');
+        $('lobby-join-box').classList.remove('hidden');
+      });
+
+      $('btn-solo-practice').addEventListener('click', initSoloPractice);
+
+      async function pollServerState() {
+        if (soloPractice || !joinedLobby) return;
+        try {
+          const data = await apiFetch(`${API}?action=state&playerId=${encodeURIComponent(playerId)}`);
+          if (!data || !data.ok) return;
+          roomMeta = data.meta;
+          teammates = data.teammates || [];
+
+          // 전체 리셋 감지
+          if (roomMeta.resetNonce && lastResetNonce && roomMeta.resetNonce !== lastResetNonce) {
+            builderTokens = [];
+            endedDismissed = false;
+            if (!data.me) {
+              joinedLobby = false;
+              $('screen-game').classList.add('hidden');
+              $('screen-ended').classList.add('hidden');
+              $('screen-lobby').classList.remove('hidden');
+              $('lobby-wait-box').classList.add('hidden');
+              $('lobby-join-box').classList.remove('hidden');
+              stopCamera();
+              lastResetNonce = roomMeta.resetNonce;
+              return;
+            }
+          }
+          if (roomMeta.resetNonce) lastResetNonce = roomMeta.resetNonce;
+
+          // 공지 수신
+          if (roomMeta.broadcast && roomMeta.broadcast.nonce && roomMeta.broadcast.nonce !== lastBroadcastNonce) {
+            lastBroadcastNonce = roomMeta.broadcast.nonce;
+            $('broadcast-text').textContent = roomMeta.broadcast.text;
+            $('broadcast-toast').classList.remove('hidden');
+            playTone([587, 880, 1174], 0.18);
+          }
+
+          $('wait-player-count').textContent = data.playerCount || 1;
+          myTeam = data.myTeam || null;
+
+          if (myTeam) {
+            $('wait-team-card').classList.remove('hidden');
+            $('wait-team-card').style.borderColor = myTeam.color;
+            $('wait-team-card').style.background = 'rgba(15,23,42,0.9)';
+            $('wait-team-name').textContent = myTeam.name;
+            $('wait-team-name').style.color = myTeam.color;
+            $('wait-teammates').textContent = teammates.map((t) => t.name).join(', ') || playerName;
+            $('wait-required-word').textContent = `${myTeam.requiredWord} (${myTeam.requiredMeaning || ''})`;
+          } else {
+            $('wait-team-card').classList.add('hidden');
+          }
+
+          if (roomMeta.status === 'playing' && myTeam) {
+            if ($('screen-game').classList.contains('hidden')) {
+              enterGameScreen();
+            }
+            renderAllGameUI();
+          } else if (roomMeta.status === 'ended' && myTeam) {
+            if ($('screen-game').classList.contains('hidden')) enterGameScreen();
+            renderAllGameUI();
+            if (!endedDismissed) {
+              $('end-team-name').textContent = myTeam.name;
+              $('end-team-score').textContent = myTeam.score || 0;
+              $('screen-ended').classList.remove('hidden');
+            }
+          } else {
+            $('screen-game').classList.add('hidden');
+            $('screen-ended').classList.add('hidden');
+            $('screen-lobby').classList.remove('hidden');
+          }
+        } catch (_) {}
+      }
+
+      setInterval(pollServerState, 2500);
+      setInterval(() => {
+        if (!soloPractice && joinedLobby) {
+          fetch(`${API}?action=heartbeat`, {
+            method: 'POST',
+            headers: JSON_POST_HEADERS,
+            body: JSON.stringify({ playerId, statusText: currentTab === 'scan' ? 'AR 탐색 중' : currentTab === 'builder' ? '문장 제작 중' : '가방 확인 중' })
+          }).catch(() => {});
+        }
+      }, 8000);
+
+      $('btn-broadcast-close').addEventListener('click', () => $('broadcast-toast').classList.add('hidden'));
+      $('btn-end-close').addEventListener('click', () => {
+        endedDismissed = true;
+        $('screen-ended').classList.add('hidden');
+      });
+
+      // =====================================================================
+      // 게임 화면 진입 & 탭 전환 & 타이머
+      // =====================================================================
+      function enterGameScreen() {
+        $('screen-lobby').classList.add('hidden');
+        $('screen-game').classList.remove('hidden');
+        playTone([523, 659, 784, 1046], 0.14);
+        renderAllGameUI();
+        startCamera();
+      }
+
+      document.querySelectorAll('.tab-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          currentTab = btn.dataset.tab;
+          ['scan', 'bag', 'builder'].forEach((t) => {
+            $('tab-' + t).classList.toggle('hidden', t !== currentTab);
+          });
+          document.querySelectorAll('.tab-btn').forEach((b) => {
+            const active = b.dataset.tab === currentTab;
+            b.className = `tab-btn py-3 flex flex-col items-center gap-0.5 ${active ? 'text-sky-400 font-black' : 'text-slate-400 font-bold'}`;
+          });
+          renderAllGameUI();
+        });
+      });
+
+      // 남은 시간 타이머 갱신
+      setInterval(() => {
+        if (!roomMeta || !roomMeta.endAt) return;
+        const leftMs = Math.max(0, roomMeta.endAt - Date.now());
+        const sec = Math.floor(leftMs / 1000);
+        const mm = String(Math.floor(sec / 60)).padStart(2, '0');
+        const ss = String(sec % 60).padStart(2, '0');
+        $('hud-timer').textContent = `${mm}:${ss}`;
+        if (trapLockUntil > Date.now()) {
+          const tSec = Math.ceil((trapLockUntil - Date.now()) / 1000);
+          $('scan-status-pill').textContent = `⚠️ 함정 마비 중! ${tSec}초 남음`;
+        } else if (!missionOpen) {
+          $('scan-status-pill').textContent = '카드 QR 또는 8대 특별실 체크포인트 QR을 비추세요';
+        }
+      }, 500);
+
+      // =====================================================================
+      // 후면 카메라 & QR 스캐너 (BarcodeDetector + jsQR 자동 폴백)
+      // =====================================================================
+      async function startCamera() {
+        if (cameraStream) return;
+        const video = $('camera-video');
+        try {
+          cameraStream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } },
+            audio: false
+          });
+          video.srcObject = cameraStream;
+          await video.play();
+          $('camera-fallback-msg').classList.add('hidden');
+          if ('BarcodeDetector' in window) {
+            try { barcodeDetector = new window.BarcodeDetector({ formats: ['qr_code'] }); } catch (_) { barcodeDetector = null; }
+          }
+          startScanLoop();
+        } catch (_) {
+          $('camera-fallback-msg').classList.remove('hidden');
+        }
+      }
+
+      function stopCamera() {
+        if (scanLoopId) { cancelAnimationFrame(scanLoopId); scanLoopId = null; }
+        if (cameraStream) {
+          cameraStream.getTracks().forEach((t) => t.stop());
+          cameraStream = null;
+        }
+      }
+
+      $('btn-retry-camera').addEventListener('click', startCamera);
+
+      let lastFrameScanAt = 0;
+      async function startScanLoop() {
+        const video = $('camera-video');
+        const canvas = $('qr-work-canvas');
+        const ctx = canvas.getContext('2d', { willReadFrequently: true });
+
+        async function tick(ts) {
+          scanLoopId = requestAnimationFrame(tick);
+          if (currentTab !== 'scan' || missionOpen || !$('ar-touch-game').classList.contains('hidden')) return;
+          if (Date.now() < scanCooldownUntil || Date.now() < trapLockUntil) return;
+          if (ts - lastFrameScanAt < 220) return;
+          lastFrameScanAt = ts;
+          if (video.readyState < 2 || !video.videoWidth) return;
+
+          try {
+            if (barcodeDetector) {
+              const codes = await barcodeDetector.detect(video);
+              if (codes && codes.length > 0 && codes[0].rawValue) {
+                handleScannedRaw(codes[0].rawValue);
+                return;
+              }
+            }
+          } catch (_) {
+            barcodeDetector = null;
+          }
+
+          if (window.jsQR) {
+            const w = 360;
+            const h = Math.round((video.videoHeight / video.videoWidth) * w) || 270;
+            if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+            ctx.drawImage(video, 0, 0, w, h);
+            const img = ctx.getImageData(0, 0, w, h);
+            const res = window.jsQR(img.data, w, h, { inversionAttempts: 'dontInvert' });
+            if (res && res.data) {
+              handleScannedRaw(res.data);
+            }
+          }
+        }
+        scanLoopId = requestAnimationFrame(tick);
+      }
+
+      // 수동 코드 입력
+      $('btn-manual-code').addEventListener('click', () => {
+        $('input-manual-code').value = '';
+        $('manual-modal').classList.remove('hidden');
+        setTimeout(() => $('input-manual-code').focus(), 50);
+      });
+      $('btn-manual-cancel').addEventListener('click', () => $('manual-modal').classList.add('hidden'));
+      $('btn-manual-go').addEventListener('click', () => {
+        const raw = ($('input-manual-code').value || '').trim().toUpperCase();
+        $('manual-modal').classList.add('hidden');
+        if (raw) handleScannedRaw(raw);
+      });
+
+      // 혼자 체험 모드용 연습 카드 뽑기
+      $('btn-test-demo-card').addEventListener('click', () => {
+        const demos = CFG.cards.filter((c) => c.demoQuick);
+        const pick = demos[Math.floor(Math.random() * demos.length)];
+        handleScannedRaw(pick.id);
+      });
+
+      // =====================================================================
+      // 스캔된 QR 코드 파싱 & 미션 라우팅
+      // =====================================================================
+      function handleScannedRaw(rawText) {
+        if (missionOpen) return;
+        if (Date.now() < trapLockUntil) {
+          alert(`함정 마비 중입니다! ${Math.ceil((trapLockUntil - Date.now()) / 1000)}초 후에 다시 스캔하세요.`);
+          return;
+        }
+        const upper = String(rawText || '').trim().toUpperCase();
+
+        // 1) 성문중 8대 특별실 체크포인트 QR (LOC-SCI, LOC-ART 등)
+        const locMatch = upper.match(/LOC-[A-Z]{3}/);
+        if (locMatch && CFG.locations[locMatch[0]]) {
+          scanCooldownUntil = Date.now() + 1800;
+          playTone([659, 880, 1046], 0.12);
+          openLocationCheckpoint(CFG.locations[locMatch[0]]);
+          return;
+        }
+
+        // 2) 50장 그림 카드 QR (SM-01 ~ SM-50)
+        const cardMatch = upper.match(/SM-\d{2}/);
+        if (cardMatch) {
+          const card = CFG.cards.find((c) => c.id === cardMatch[0]);
+          if (card) {
+            scanCooldownUntil = Date.now() + 1800;
+            playTone([523, 784], 0.1);
+            openCardMission(card);
+            return;
+          }
+        }
+
+        // 인식 불가 안내
+        $('scan-status-pill').textContent = `❓ 등록되지 않은 QR입니다 (${upper.slice(0, 18)})`;
+        scanCooldownUntil = Date.now() + 1200;
+      }
+
+      function showMissionModal(html, borderClass = 'border-sky-400/70') {
+        missionOpen = true;
+        const box = $('mission-card-box');
+        box.className = `w-full max-w-md max-h-[88vh] overflow-y-auto bg-slate-900/95 border-2 ${borderClass} rounded-3xl p-5 shadow-2xl`;
+        $('mission-body').innerHTML = html;
+        $('mission-modal').classList.remove('hidden');
+      }
+
+      function closeMissionModal() {
+        missionOpen = false;
+        $('mission-modal').classList.add('hidden');
+        $('mission-body').innerHTML = '';
+        scanCooldownUntil = Date.now() + 1000;
+      }
+
+      // ---------------------------------------------------------------------
+      // A) 성문중 8대 특별실 체크포인트 QR 처리 → AR 터치 파밍 미니게임!
+      // ---------------------------------------------------------------------
+      function openLocationCheckpoint(loc) {
+        const unlocked = (myTeam.relayUnlocked || []).includes(loc.id);
+        const lastAt = lastFarmTime[loc.id] || 0;
+        const coolLeft = Math.ceil((lastAt + 45000 - Date.now()) / 1000);
+
+        if (!unlocked) {
+          showMissionModal(`
+            <div class="text-center space-y-3">
+              <div class="text-4xl">${loc.icon}</div>
+              <div class="inline-block px-3 py-1 rounded-full bg-amber-500/20 text-amber-300 text-xs font-black">성문중 특별실 체크포인트</div>
+              <h3 class="title-font text-2xl text-white">${loc.name} 도착!</h3>
+              <p class="text-xs text-slate-300 leading-relaxed">
+                여기는 <strong class="text-emerald-300">[${loc.letter}]</strong> 파밍 체크포인트입니다!<br>
+                먼저 학교 복도에서 <strong class="text-amber-300">[${loc.letter} 릴레이 카드 (${loc.cardId})]</strong>를 찾아 스캔하면 우리 조 전체에 이동 지령이 열립니다.
+              </p>
+              <div class="p-3 rounded-2xl bg-slate-800/90 border border-slate-700 text-[11px] text-slate-300">
+                💡 팁: 같은 조원 중 <strong>누구든 1명만</strong> ${loc.cardId} 카드를 스캔해도 바로 여기서 AR 터치 파밍을 시작할 수 있어요!
+              </div>
+              <button id="m-close" class="w-full py-3 rounded-2xl bg-sky-500 text-slate-950 font-black text-sm">확인 (탐색 계속하기)</button>
+            </div>
+          `, 'border-amber-400/70');
+          $('m-close').onclick = closeMissionModal;
+          return;
+        }
+
+        if (coolLeft > 0) {
+          showMissionModal(`
+            <div class="text-center space-y-3">
+              <div class="text-4xl">${loc.icon}</div>
+              <h3 class="title-font text-2xl text-white">${loc.name} 에너지 재충전 중</h3>
+              <p class="text-sm text-slate-300">방금 파밍을 마쳤습니다! <strong class="text-amber-300">${coolLeft}초</strong> 후에 다시 도전할 수 있어요.</p>
+              <button id="m-close" class="w-full py-3 rounded-2xl bg-slate-700 text-white font-black text-sm">닫기</button>
+            </div>
+          `);
+          $('m-close').onclick = closeMissionModal;
+          return;
+        }
+
+        showMissionModal(`
+          <div class="text-center space-y-3.5">
+            <div class="text-5xl">${loc.icon}</div>
+            <div class="inline-block px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 text-xs font-black">✅ ${loc.name} 현장 도착 자동 인증!</div>
+            <h3 class="title-font text-2xl text-white">${loc.missionTitle}</h3>
+            <p class="text-xs text-slate-300 leading-relaxed">
+              12초 동안 카메라 화면 위로 떠오르는 <strong class="text-amber-300 text-base">[${loc.letter}]</strong> AR 버블을 최대한 많이 터치하세요!<br>
+              폭탄(💣)을 누르면 감점! 점수에 따라 <strong class="text-emerald-300">${loc.letter}를 1~4개 중복 수집</strong>합니다!
+            </p>
+            <button id="m-start-farm" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-emerald-400 to-sky-400 text-slate-950 font-black text-base shadow-lg">
+              ⚡ AR 터치 파밍 시작!
+            </button>
+            <button id="m-close" class="w-full py-2 text-xs text-slate-400">나중에 하기</button>
+          </div>
+        `, 'border-emerald-400');
+
+        $('m-close').onclick = closeMissionModal;
+        $('m-start-farm').onclick = () => {
+          closeMissionModal();
+          startARTouchFarmingGame(loc);
+        };
+      }
+
+      function startARTouchFarmingGame(loc) {
+        missionOpen = true;
+        const overlay = $('ar-touch-game');
+        const arena = $('tg-arena');
+        overlay.classList.remove('hidden');
+        arena.innerHTML = '';
+        $('tg-title').textContent = `${loc.icon} ${loc.name} AR 터치 파밍`;
+        $('tg-letter').textContent = loc.letter;
+
+        let score = 0;
+        let timeLeft = 12;
+        $('tg-score').textContent = '0';
+        $('tg-time').textContent = '12';
+
+        const distractors = ALPHABET.filter((ch) => ch !== loc.letter);
+
+        function spawnBubble() {
+          if (timeLeft <= 0) return;
+          const b = document.createElement('button');
+          b.type = 'button';
+          const roll = Math.random();
+          const isTarget = roll < 0.62;
+          const isBomb = roll >= 0.84;
+
+          const size = isTarget ? (64 + Math.floor(Math.random() * 18)) : 60;
+          const maxX = Math.max(40, arena.clientWidth - size - 16);
+          const maxY = Math.max(40, arena.clientHeight - size - 16);
+          const x = 8 + Math.random() * maxX;
+          const y = 8 + Math.random() * maxY;
+
+          b.className = 'ar-bubble shadow-2xl border-2';
+          b.style.width = size + 'px';
+          b.style.height = size + 'px';
+          b.style.left = x + 'px';
+          b.style.top = y + 'px';
+
+          if (isTarget) {
+            b.style.background = `radial-gradient(circle at 30% 30%, #fef08a, ${loc.color})`;
+            b.style.borderColor = '#ffffff';
+            b.style.color = '#0f172a';
+            b.style.fontSize = '28px';
+            b.textContent = loc.letter;
+          } else if (isBomb) {
+            b.style.background = 'radial-gradient(circle at 30% 30%, #f43f5e, #7f1d1d)';
+            b.style.borderColor = '#fca5a5';
+            b.style.fontSize = '26px';
+            b.textContent = '💣';
+          } else {
+            b.style.background = 'rgba(30, 41, 59, 0.88)';
+            b.style.borderColor = '#64748b';
+            b.style.color = '#cbd5e1';
+            b.style.fontSize = '22px';
+            b.textContent = distractors[Math.floor(Math.random() * distractors.length)];
+          }
+
+          let removed = false;
+          const removeBubble = () => {
+            if (removed) return;
+            removed = true;
+            b.remove();
+          };
+
+          b.addEventListener('pointerdown', (e) => {
+            e.preventDefault();
+            if (isTarget) {
+              score += 1;
+              playTone([880, 1174], 0.07);
+            } else if (isBomb) {
+              score = Math.max(0, score - 2);
+              playTone([180, 120], 0.14, 'sawtooth');
+            } else {
+              score = Math.max(0, score - 1);
+              playTone([260], 0.08, 'triangle');
+            }
+            $('tg-score').textContent = String(score);
+            removeBubble();
+          });
+
+          arena.appendChild(b);
+          setTimeout(removeBubble, isTarget ? 1550 : 1350);
+        }
+
+        const spawner = setInterval(() => {
+          spawnBubble();
+          if (Math.random() < 0.55) spawnBubble();
+        }, 420);
+
+        const countdown = setInterval(async () => {
+          timeLeft -= 1;
+          $('tg-time').textContent = String(Math.max(0, timeLeft));
+          if (timeLeft <= 0) {
+            clearInterval(spawner);
+            clearInterval(countdown);
+            arena.innerHTML = '';
+            overlay.classList.add('hidden');
+            lastFarmTime[loc.id] = Date.now();
+
+            const earned = score >= 15 ? 4 : score >= 10 ? 3 : score >= 5 ? 2 : 1;
+            const pts = earned * 20;
+            playTone([523, 659, 784, 1046], 0.18);
+            await sendTeamEvent('farm_counted', {
+              letter: loc.letter,
+              count: earned,
+              locationId: loc.id,
+              locName: loc.name,
+              points: pts
+            });
+
+            showMissionModal(`
+              <div class="text-center space-y-3.5">
+                <div class="text-5xl">🎉</div>
+                <div class="text-xs font-black text-emerald-300">${loc.name} AR 파밍 완료!</div>
+                <h3 class="title-font text-3xl text-white">알파벳 [${loc.letter}] ×${earned} 획득!</h3>
+                <div class="p-3 rounded-2xl bg-slate-800 border border-slate-700 text-sm">
+                  터치 점수: <strong class="text-amber-300">${score}점</strong> · 획득 보너스: <strong class="text-emerald-300">+${pts}점</strong>
+                </div>
+                <p class="text-xs text-slate-300">우리 조 가방에 실시간 공유되었습니다! 조원들과 함께 다음 카드를 찾아보세요.</p>
+                <button id="m-close" class="w-full py-3 rounded-2xl bg-emerald-400 text-slate-950 font-black text-sm">가방에 담고 계속 탐색</button>
+              </div>
+            `, 'border-emerald-400');
+            $('m-close').onclick = closeMissionModal;
+          }
+        }, 1000);
+      }
+
+      // ---------------------------------------------------------------------
+      // B) 50장 그림 카드 미션 라우터
+      // ---------------------------------------------------------------------
+      function openCardMission(card) {
+        // 1) 성문중 8대 특별실 릴레이 카드
+        if (card.type === 'relay') {
+          const loc = CFG.locations[card.locationId];
+          sendTeamEvent('register_relay', {
+            locationId: loc.id,
+            cardId: card.id,
+            locName: loc.name,
+            letter: loc.letter
+          });
+          showMissionModal(`
+            <div class="text-center space-y-3.5">
+              <div class="text-5xl">${loc.icon}</div>
+              <div class="inline-block px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 text-xs font-black">🏃‍♂️ 미션 안의 미션 · 성문중 릴레이 발동!</div>
+              <h3 class="title-font text-2xl text-white">다빈도 자음 [${loc.letter}] 획득 지령</h3>
+              <div class="p-4 rounded-2xl bg-slate-800/90 border border-emerald-400/40 text-left space-y-1.5">
+                <div class="text-xs text-emerald-300 font-black">📍 이동 목표 장소</div>
+                <div class="text-lg font-black text-white">${loc.name} (${loc.spot})</div>
+                <p class="text-xs text-slate-300 leading-relaxed">${loc.instruction}</p>
+              </div>
+              <div class="text-[11px] text-amber-200 font-bold">✨ 같은 조원 모두에게 지령이 공유되었습니다! 가장 가까운 조원이 달려가 스캔해도 됩니다!</div>
+              <button id="m-close" class="w-full py-3 rounded-2xl bg-emerald-400 text-slate-950 font-black text-sm">출발하기! (스캐너로 돌아가기)</button>
+            </div>
+          `, 'border-emerald-400');
+          $('m-close').onclick = closeMissionModal;
+          return;
+        }
+
+        // 2) 조커 연계 수집 퀘스트
+        if (card.type === 'joker') {
+          const jq = CFG.jokerQuests[card.jokerId];
+          const claimed = (myTeam.jokerClaimed || []).includes(jq.id);
+          const hasAll = jq.require.every((l) => (myTeam.unlimitedLetters || []).includes(l));
+
+          sendTeamEvent('register_joker', { jokerId: jq.id, cardId: card.id, require: jq.require });
+
+          showMissionModal(`
+            <div class="text-center space-y-3.5">
+              <div class="text-5xl">🃏</div>
+              <div class="inline-block px-3 py-1 rounded-full bg-purple-500/20 border border-purple-400/50 text-purple-300 text-xs font-black">연계 수집 퀘스트</div>
+              <h3 class="title-font text-2xl text-white">${card.title}</h3>
+              <p class="text-xs text-slate-300">${jq.desc}</p>
+              <div class="flex items-center justify-center gap-3 my-2">
+                ${jq.require.map((l) => {
+                  const ok = (myTeam.unlimitedLetters || []).includes(l);
+                  return `<div class="px-5 py-3 rounded-2xl border-2 ${ok ? 'bg-emerald-500/20 border-emerald-400 text-emerald-300' : 'bg-slate-800 border-slate-600 text-slate-400'}">
+                    <div class="text-2xl font-black">${l}</div>
+                    <div class="text-[10px] font-bold">${ok ? '✅ 수집완료' : '❌ 미수집'}</div>
+                  </div>`;
+                }).join('<span class="text-xl font-black text-slate-400">+</span>')}
+              </div>
+              ${claimed
+                ? `<div class="p-3 rounded-xl bg-emerald-500/20 text-emerald-300 text-xs font-black">✅ 이미 이 조커 퀘스트 보상을 받았습니다!</div>`
+                : hasAll
+                  ? `<button id="m-claim-joker" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-purple-500 to-amber-400 text-slate-950 font-black text-sm shadow-lg">🃏 조건 달성! 만능 조커 ★ 받기 (+50점)</button>`
+                  : `<div class="text-xs text-amber-200 font-bold">두 알파벳을 모두 모으면 [조 가방] 탭에서 바로 ★ 보상을 받을 수 있어요!</div>`
+              }
+              <button id="m-close" class="w-full py-2.5 rounded-2xl bg-slate-800 text-slate-200 font-bold text-xs">닫기</button>
+            </div>
+          `, 'border-purple-400');
+
+          $('m-close').onclick = closeMissionModal;
+          if ($('m-claim-joker')) {
+            $('m-claim-joker').onclick = async () => {
+              playTone([523, 659, 784, 1046, 1318], 0.16);
+              await sendTeamEvent('claim_joker', { jokerId: jq.id });
+              closeMissionModal();
+            };
+          }
+          return;
+        }
+
+        // 3) 행운 보너스 / 힌트 찬스 카드
+        if (card.type === 'chance') {
+          const already = (myTeam.completedCards || []).includes(card.id);
+          if (already) {
+            showMissionModal(`
+              <div class="text-center space-y-3">
+                <div class="text-4xl">${card.themeIcon}</div>
+                <h3 class="title-font text-2xl text-white">이미 열어본 행운 카드!</h3>
+                <p class="text-xs text-slate-300">${card.hintText || '우리 조가 이미 이 보너스를 획득했습니다.'}</p>
+                <button id="m-close" class="w-full py-3 rounded-2xl bg-sky-500 text-slate-950 font-black text-sm">확인</button>
+              </div>
+            `);
+            $('m-close').onclick = closeMissionModal;
+            return;
+          }
+
+          let bonusLetter = '';
+          if (card.rewardType === 'random_counted') {
+            bonusLetter = CFG.countedLetters[Math.floor(Math.random() * CFG.countedLetters.length)];
+          }
+          playTone([587, 784, 987, 1174], 0.15);
+          sendTeamEvent('chance_bonus', { cardId: card.id, rewardType: card.rewardType, letter: bonusLetter, points: 20 });
+
+          showMissionModal(`
+            <div class="text-center space-y-3.5">
+              <div class="text-5xl">${card.themeIcon}</div>
+              <div class="inline-block px-3 py-1 rounded-full bg-amber-500/20 text-amber-300 text-xs font-black">🎁 보너스 찬스!</div>
+              <h3 class="title-font text-2xl text-white">${card.title}</h3>
+              ${bonusLetter
+                ? `<div class="p-4 rounded-2xl bg-emerald-500/20 border border-emerald-400 text-emerald-200 font-black text-lg">다빈도 자음 [${bonusLetter}] +1 획득!</div>`
+                : `<div class="p-4 rounded-2xl bg-sky-500/15 border border-sky-400/50 text-sky-100 text-sm font-bold leading-relaxed">${card.hintText}</div>`
+              }
+              <button id="m-close" class="w-full py-3 rounded-2xl bg-amber-400 text-slate-950 font-black text-sm">보상 받기 (+20점)</button>
+            </div>
+          `, 'border-amber-400');
+          $('m-close').onclick = closeMissionModal;
+          return;
+        }
+
+        // 4) 함정(트랩) 카드 — 20초 잠금 또는 10초 OX 방어 퀴즈!
+        if (card.type === 'trap') {
+          playTone([220, 180, 140], 0.18, 'sawtooth');
+          const quiz = CFG.trapDefenseQuizzes[Math.floor(Math.random() * CFG.trapDefenseQuizzes.length)];
+          let defenseSec = 10;
+          let resolved = false;
+
+          showMissionModal(`
+            <div class="text-center space-y-3">
+              <div class="text-5xl trap-glitch">${card.themeIcon}</div>
+              <div class="inline-block px-3 py-1 rounded-full bg-rose-500/25 border border-rose-400 text-rose-200 text-xs font-black">⚠️ 함정 카드 발동!</div>
+              <h3 class="title-font text-2xl text-rose-300">${card.title}</h3>
+              <p class="text-xs text-slate-300">${card.desc}</p>
+              <div class="p-4 rounded-2xl bg-slate-950/90 border border-rose-400/50 space-y-2.5">
+                <div class="flex items-center justify-between text-xs font-black">
+                  <span class="text-amber-300">🛡️ 긴급 OX 방어 퀴즈!</span>
+                  <span class="text-rose-300">남은 시간 <span id="trap-sec">10</span>초</span>
+                </div>
+                <div class="text-sm font-bold text-white leading-snug">${quiz.q}</div>
+                <div class="grid grid-cols-2 gap-2.5 pt-1">
+                  <button id="trap-btn-o" class="py-3 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-black text-lg">⭕ O (맞다)</button>
+                  <button id="trap-btn-x" class="py-3 rounded-xl bg-rose-500 hover:bg-rose-400 text-white font-black text-lg">❌ X (틀리다)</button>
+                </div>
+              </div>
+            </div>
+          `, 'border-rose-500');
+
+          const timer = setInterval(() => {
+            if (resolved) { clearInterval(timer); return; }
+            defenseSec -= 1;
+            if ($('trap-sec')) $('trap-sec').textContent = String(Math.max(0, defenseSec));
+            if (defenseSec <= 0) {
+              clearInterval(timer);
+              finishTrap(false);
+            }
+          }, 1000);
+
+          function finishTrap(escaped) {
+            if (resolved) return;
+            resolved = true;
+            clearInterval(timer);
+            sendTeamEvent('trap_result', { cardId: card.id, escaped });
+            if (escaped) {
+              playTone([523, 784, 1046], 0.14);
+              showMissionModal(`
+                <div class="text-center space-y-3">
+                  <div class="text-5xl">🛡️</div>
+                  <h3 class="title-font text-2xl text-emerald-300">함정 방어 성공!</h3>
+                  <p class="text-xs text-slate-200">정답입니다! 스캐너 잠금을 즉시 해제하고 위로 보너스 <strong>+15점</strong>을 획득했습니다!</p>
+                  <button id="m-close" class="w-full py-3 rounded-2xl bg-emerald-400 text-slate-950 font-black text-sm">바로 탐색 계속하기</button>
+                </div>
+              `, 'border-emerald-400');
+              $('m-close').onclick = closeMissionModal;
+            } else {
+              trapLockUntil = Date.now() + 20000;
+              showMissionModal(`
+                <div class="text-center space-y-3">
+                  <div class="text-5xl">💥</div>
+                  <h3 class="title-font text-2xl text-rose-300">방어 실패! 20초 스캔 잠금</h3>
+                  <p class="text-xs text-slate-300">잠시 숨을 고르며 다른 조원과 가방을 확인해 보세요! (20초 후 자동 복구)</p>
+                  <button id="m-close" class="w-full py-3 rounded-2xl bg-slate-700 text-white font-black text-sm">확인</button>
+                </div>
+              `, 'border-rose-500');
+              $('m-close').onclick = closeMissionModal;
+            }
+          }
+
+          $('trap-btn-o').onclick = () => finishTrap(quiz.a === true);
+          $('trap-btn-x').onclick = () => finishTrap(quiz.a === false);
+          return;
+        }
+
+        // 5) 이미 해금한 일반 알파벳 안내 (재도전도 허용하되 안내 표시)
+        const alreadyUnlocked = card.letter && (myTeam.unlimitedLetters || []).includes(card.letter);
+
+        // 5-A) 교과·상식 퀴즈 미션
+        if (card.type === 'quiz') {
+          showMissionModal(`
+            <div class="space-y-3.5">
+              <div class="flex items-center justify-between">
+                <span class="px-2.5 py-1 rounded-full bg-sky-500/20 text-sky-300 text-xs font-black">${card.themeIcon} ${card.subject}</span>
+                <span class="text-xs font-black text-amber-300">보상: 알파벳 [${card.letter}] ∞</span>
+              </div>
+              ${alreadyUnlocked ? `<div class="p-2 rounded-xl bg-emerald-500/15 text-emerald-300 text-[11px] font-bold">✅ 우리 조가 이미 해금한 [${card.letter}]입니다! (퀴즈 연습 가능)</div>` : ''}
+              <h3 class="text-base font-black text-white leading-snug">${card.question}</h3>
+              <div class="space-y-2" id="quiz-choices">
+                ${card.choices.map((ch, idx) => `
+                  <button data-idx="${idx}" class="quiz-opt w-full text-left px-4 py-3 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-sm font-bold text-white active:scale-98 transition">
+                    <span class="inline-block w-6 text-sky-300 font-black">${idx + 1}.</span> ${ch}
+                  </button>
+                `).join('')}
+              </div>
+              <div id="quiz-feedback" class="hidden text-center text-xs font-black py-1"></div>
+              <button id="m-close" class="w-full py-2 text-xs text-slate-400">닫기</button>
+            </div>
+          `);
+          $('m-close').onclick = closeMissionModal;
+          document.querySelectorAll('.quiz-opt').forEach((btn) => {
+            btn.onclick = async () => {
+              const idx = Number(btn.dataset.idx);
+              if (idx === card.answer) {
+                playTone([523, 659, 784, 1046], 0.14);
+                await sendTeamEvent('unlock_letter', { letter: card.letter, cardId: card.id, points: 25 });
+                showUnlockSuccess(card.letter, '정답입니다! 교과 퀴즈 클리어!');
+              } else {
+                playTone([200, 150], 0.14, 'sawtooth');
+                btn.classList.add('border-rose-500', 'bg-rose-950/60');
+                const fb = $('quiz-feedback');
+                fb.textContent = '❌ 아쉬워요! 다시 생각해 보고 정답을 골라보세요!';
+                fb.className = 'text-center text-xs font-black py-1 text-rose-300';
+              }
+            };
+          });
+          return;
+        }
+
+        // 5-B) AR 흔들기 / 에너지 충전 미션
+        if (card.type === 'ar_shake') {
+          let hits = 0;
+          const target = card.targetHits || 14;
+          let lastShake = 0;
+
+          showMissionModal(`
+            <div class="text-center space-y-3.5">
+              <div class="text-5xl">${card.themeIcon}</div>
+              <div class="text-xs font-black text-sky-300">AR 모션 미션 · 보상 [${card.letter}] ∞</div>
+              <h3 class="title-font text-2xl text-white">${card.title}</h3>
+              <p class="text-xs text-slate-300">${card.desc}</p>
+              <div class="w-full h-5 rounded-full bg-slate-800 border border-slate-600 overflow-hidden">
+                <div id="shake-bar" class="h-full bg-gradient-to-r from-sky-400 to-emerald-400 transition-all duration-100" style="width:0%"></div>
+              </div>
+              <div class="text-lg font-black text-amber-300"><span id="shake-pct">0</span>%</div>
+              <button id="btn-shake-tap" type="button" class="w-full py-4 rounded-2xl bg-gradient-to-r from-sky-500 to-indigo-500 text-white font-black text-base active:scale-95 shadow-lg">
+                ⚡ 흔들거나 여기를 빠르게 연타!
+              </button>
+              <button id="m-close" class="w-full py-2 text-xs text-slate-400">닫기</button>
+            </div>
+          `);
+
+          async function addHit() {
+            hits += 1;
+            const pct = Math.min(100, Math.round((hits / target) * 100));
+            if ($('shake-bar')) $('shake-bar').style.width = pct + '%';
+            if ($('shake-pct')) $('shake-pct').textContent = String(pct);
+            playTone([400 + pct * 5], 0.05);
+            if (hits >= target) {
+              window.removeEventListener('devicemotion', onMotion);
+              playTone([523, 659, 784, 1046], 0.16);
+              await sendTeamEvent('unlock_letter', { letter: card.letter, cardId: card.id, points: 25 });
+              showUnlockSuccess(card.letter, 'AR 에너지 100% 충전 완료!');
+            }
+          }
+
+          function onMotion(e) {
+            const acc = e.accelerationIncludingGravity;
+            if (!acc) return;
+            const mag = Math.abs(acc.x || 0) + Math.abs(acc.y || 0) + Math.abs(acc.z || 0);
+            if (mag > 26 && Date.now() - lastShake > 170) {
+              lastShake = Date.now();
+              addHit();
+            }
+          }
+
+          window.addEventListener('devicemotion', onMotion);
+          $('btn-shake-tap').onclick = addHit;
+          $('m-close').onclick = () => {
+            window.removeEventListener('devicemotion', onMotion);
+            closeMissionModal();
+          };
+          return;
+        }
+
+        // 5-C) AR 타이밍 과녁 포착 미션
+        if (card.type === 'ar_timing') {
+          let pos = 5;
+          let dir = 1;
+          let successCount = 0;
+          const need = card.targetSuccess || 2;
+          let animId = null;
+
+          showMissionModal(`
+            <div class="text-center space-y-3.5">
+              <div class="text-5xl">${card.themeIcon}</div>
+              <div class="text-xs font-black text-amber-300">AR 정밀 스캔 · 보상 [${card.letter}] ∞</div>
+              <h3 class="title-font text-2xl text-white">${card.title}</h3>
+              <p class="text-xs text-slate-300">${card.desc}</p>
+              <div class="text-sm font-black text-emerald-300">성공 횟수: <span id="tm-cnt">0</span> / ${need}</div>
+              <div class="relative w-full h-10 rounded-2xl bg-slate-800 border border-slate-600 overflow-hidden">
+                <div class="absolute top-0 bottom-0 left-[38%] right-[38%] bg-emerald-500/45 border-x-2 border-emerald-400"></div>
+                <div id="tm-cursor" class="absolute top-1 bottom-1 w-3 rounded-full bg-amber-300 shadow-[0_0_12px_#fcd34d]" style="left:5%"></div>
+              </div>
+              <button id="btn-tm-hit" type="button" class="w-full py-4 rounded-2xl bg-emerald-400 text-slate-950 font-black text-base active:scale-95">
+                🎯 지금 포착!
+              </button>
+              <button id="m-close" class="w-full py-2 text-xs text-slate-400">닫기</button>
+            </div>
+          `);
+
+          function step() {
+            pos += dir * 2.1;
+            if (pos >= 94) { pos = 94; dir = -1; }
+            if (pos <= 3) { pos = 3; dir = 1; }
+            if ($('tm-cursor')) $('tm-cursor').style.left = pos + '%';
+            animId = requestAnimationFrame(step);
+          }
+          animId = requestAnimationFrame(step);
+
+          $('btn-tm-hit').onclick = async () => {
+            if (pos >= 36 && pos <= 62) {
+              successCount += 1;
+              playTone([784, 1046], 0.1);
+              if ($('tm-cnt')) $('tm-cnt').textContent = String(successCount);
+              if (successCount >= need) {
+                cancelAnimationFrame(animId);
+                await sendTeamEvent('unlock_letter', { letter: card.letter, cardId: card.id, points: 25 });
+                showUnlockSuccess(card.letter, 'AR 정밀 스캔 완벽 성공!');
+              }
+            } else {
+              playTone([220], 0.1, 'sawtooth');
+            }
+          };
+          $('m-close').onclick = () => { cancelAnimationFrame(animId); closeMissionModal(); };
+          return;
+        }
+
+        // 5-D) AR 영단어 스크램블 미션
+        if (card.type === 'ar_scramble') {
+          const answerWord = card.word.toUpperCase();
+          let letters = answerWord.split('').map((ch, idx) => ({ ch, idx, used: false }));
+          for (let i = letters.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [letters[i], letters[j]] = [letters[j], letters[i]];
+          }
+          let typed = [];
+
+          function renderScramble() {
+            showMissionModal(`
+              <div class="text-center space-y-3.5">
+                <div class="text-4xl">${card.themeIcon}</div>
+                <div class="text-xs font-black text-sky-300">AR 영단어 암호 · 보상 [${card.letter}] ∞</div>
+                <h3 class="title-font text-2xl text-white">${card.title}</h3>
+                <p class="text-xs text-slate-300">${card.desc} <strong class="text-amber-300">(뜻: ${card.meaning})</strong></p>
+                <div class="min-h-[52px] p-3 rounded-2xl bg-slate-950 border border-slate-700 text-2xl font-black tracking-[0.25em] text-emerald-300">
+                  ${typed.map((x) => x.ch).join('') || '____'}
+                </div>
+                <div class="flex flex-wrap justify-center gap-2">
+                  ${letters.map((item, i) => `
+                    <button data-i="${i}" ${item.used ? 'disabled' : ''} class="scr-btn w-12 h-12 rounded-xl border-2 font-black text-xl ${item.used ? 'bg-slate-800 border-slate-700 text-slate-600' : 'bg-sky-500/20 border-sky-400 text-white active:scale-90'}">
+                      ${item.ch}
+                    </button>
+                  `).join('')}
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                  <button id="scr-reset" class="py-2.5 rounded-xl bg-slate-800 text-slate-200 text-xs font-bold">🔄 다시 배열</button>
+                  <button id="m-close" class="py-2.5 rounded-xl bg-slate-800 text-slate-400 text-xs font-bold">닫기</button>
+                </div>
+              </div>
+            `);
+            $('m-close').onclick = closeMissionModal;
+            $('scr-reset').onclick = () => {
+              typed = [];
+              letters.forEach((l) => { l.used = false; });
+              renderScramble();
+            };
+            document.querySelectorAll('.scr-btn').forEach((b) => {
+              b.onclick = async () => {
+                const i = Number(b.dataset.i);
+                if (letters[i].used) return;
+                letters[i].used = true;
+                typed.push(letters[i]);
+                playTone([660], 0.06);
+                const cur = typed.map((x) => x.ch).join('');
+                if (cur.length === answerWord.length) {
+                  if (cur === answerWord) {
+                    playTone([523, 659, 784, 1046], 0.15);
+                    await sendTeamEvent('unlock_letter', { letter: card.letter, cardId: card.id, points: 25 });
+                    showUnlockSuccess(card.letter, `"${answerWord}" (${card.meaning}) 암호 해독 성공!`);
+                  } else {
+                    playTone([200, 160], 0.14, 'sawtooth');
+                    typed = [];
+                    letters.forEach((l) => { l.used = false; });
+                    renderScramble();
+                  }
+                } else {
+                  renderScramble();
+                }
+              };
+            });
+          }
+          renderScramble();
+        }
+      }
+
+      function showUnlockSuccess(letter, subtitle) {
+        showMissionModal(`
+          <div class="text-center space-y-3.5">
+            <div class="text-5xl">✨</div>
+            <div class="inline-block px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 text-xs font-black">알파벳 해금 성공!</div>
+            <div class="mx-auto w-24 h-24 rounded-3xl bg-gradient-to-br from-sky-400 to-emerald-400 text-slate-950 flex items-center justify-center text-5xl font-black shadow-xl">
+              ${letter}
+            </div>
+            <p class="text-sm font-bold text-white">${subtitle}</p>
+            <p class="text-xs text-slate-300">우리 조 가방에 저장되었습니다! 이제 문장을 만들 때 <strong>[${letter}]를 중복 사용(∞)</strong>할 수 있어요.</p>
+            <button id="m-close" class="w-full py-3 rounded-2xl bg-emerald-400 text-slate-950 font-black text-sm">확인 (계속 탐색)</button>
+          </div>
+        `, 'border-emerald-400');
+        $('m-close').onclick = closeMissionModal;
+      }
+
+      // =====================================================================
+      // 전체 UI 렌더링 (HUD / 조 가방 / 문장 제작소)
+      // =====================================================================
+      function renderAllGameUI() {
+        if (!myTeam) return;
+
+        // HUD
+        $('hud-team-badge').textContent = myTeam.name;
+        $('hud-team-badge').style.backgroundColor = myTeam.color;
+        $('hud-req-word').textContent = myTeam.requiredWord;
+        $('hud-my-info').textContent = `${playerName} · 조원 ${teammates.length}명`;
+        $('hud-score').textContent = myTeam.score || 0;
+
+        // 스캔 탭 상단 진행 중 릴레이 배너
+        const pendingRelays = (myTeam.relayUnlocked || []).filter((id) => !(myTeam.relayCompleted || []).includes(id));
+        if (pendingRelays.length > 0) {
+          $('scan-relay-banner').classList.remove('hidden');
+          $('scan-relay-list').textContent = pendingRelays
+            .map((id) => CFG.locations[id] ? `${CFG.locations[id].icon} ${CFG.locations[id].name}(${CFG.locations[id].letter})` : id)
+            .join(' · ');
+        } else {
+          $('scan-relay-banner').classList.add('hidden');
+        }
+
+        // 조 가방 탭
+        $('bag-req-word').textContent = myTeam.requiredWord;
+        $('bag-req-meaning').textContent = myTeam.requiredMeaning || '필수 단어';
+        $('bag-joker-count').textContent = myTeam.jokerCount || 0;
+
+        // 개수 소비형 다빈도 자음 8종
+        const countedGrid = $('bag-counted-grid');
+        countedGrid.innerHTML = Object.values(CFG.locations).map((loc) => {
+          const cnt = (myTeam.countedLetters && myTeam.countedLetters[loc.letter]) || 0;
+          const unlocked = (myTeam.relayUnlocked || []).includes(loc.id);
+          return `
+            <div class="p-2 rounded-xl border text-center ${cnt > 0 ? 'bg-emerald-500/20 border-emerald-400' : unlocked ? 'bg-amber-500/15 border-amber-400/60' : 'bg-slate-800/70 border-slate-700 opacity-65'}">
+              <div class="text-lg font-black ${cnt > 0 ? 'text-emerald-300' : 'text-slate-300'}">${loc.letter} <span class="text-xs">×${cnt}</span></div>
+              <div class="text-[10px] font-bold text-slate-300 truncate">${loc.icon}${loc.name}</div>
+              <div class="text-[9px] ${unlocked ? 'text-amber-300 font-bold' : 'text-slate-500'}">${cnt > 0 ? '파밍완료' : unlocked ? '이동가능!' : '카드필요'}</div>
+            </div>
+          `;
+        }).join('');
+
+        // 무한 사용 알파벳 18종
+        const unlimSet = new Set(myTeam.unlimitedLetters || []);
+        $('bag-unlimited-grid').innerHTML = UNLIMITED_LIST.map((ch) => {
+          const has = unlimSet.has(ch);
+          return `
+            <div class="py-2 rounded-xl border text-center font-black ${has ? 'bg-sky-500/20 border-sky-400 text-sky-200' : 'bg-slate-800/60 border-slate-700 text-slate-600'}">
+              <div class="text-base">${ch}</div>
+              <div class="text-[9px]">${has ? '∞' : '🔒'}</div>
+            </div>
+          `;
+        }).join('');
+
+        // 조커 퀘스트 목록
+        $('bag-joker-quests').innerHTML = Object.values(CFG.jokerQuests).map((jq) => {
+          const reg = (myTeam.jokerRegistered || []).includes(jq.id);
+          const claimed = (myTeam.jokerClaimed || []).includes(jq.id);
+          const hasAll = jq.require.every((l) => unlimSet.has(l));
+          return `
+            <div class="p-2.5 rounded-xl bg-slate-800/80 border ${claimed ? 'border-emerald-500/50' : hasAll && reg ? 'border-purple-400' : 'border-slate-700'} flex items-center justify-between gap-2">
+              <div class="text-xs">
+                <div class="font-black text-white">${jq.name} (${jq.require.join(' + ')})</div>
+                <div class="text-[11px] text-slate-400">${claimed ? '✅ 보상 수령 완료' : reg ? (hasAll ? '🎉 조건 달성! 보상을 받으세요!' : '진행 중') : '카드 미발견'}</div>
+              </div>
+              ${!claimed && reg && hasAll ? `<button data-jq="${jq.id}" class="claim-jq-btn px-3 py-1.5 rounded-xl bg-purple-500 text-white text-xs font-black shrink-0">★ 받기</button>` : ''}
+            </div>
+          `;
+        }).join('');
+        document.querySelectorAll('.claim-jq-btn').forEach((b) => {
+          b.onclick = async () => {
+            playTone([523, 659, 784, 1046], 0.15);
+            await sendTeamEvent('claim_joker', { jokerId: b.dataset.jq });
+          };
+        });
+
+        // 로그
+        $('bag-logs').innerHTML = (myTeam.logs || []).slice(0, 10).map((l) => `<div class="py-1 border-b border-slate-800 last:border-0">${l.text}</div>`).join('') || '<div class="text-slate-500">아직 기록이 없습니다.</div>';
+
+        // 문장 제작소 탭
+        renderBuilderUI();
+      }
+
+      // =====================================================================
+      // 영어 문장 제작소
+      // =====================================================================
+      function getBuilderUsage() {
+        const usedCounted = {};
+        let usedJokers = 0;
+        builderTokens.forEach((t) => {
+          if (t.isSpace) return;
+          if (t.isJoker) usedJokers += 1;
+          else if (COUNTED_SET.has(t.ch)) usedCounted[t.ch] = (usedCounted[t.ch] || 0) + 1;
+        });
+        return { usedCounted, usedJokers };
+      }
+
+      function renderBuilderUI() {
+        if (!myTeam) return;
+        $('bld-req-word').textContent = myTeam.requiredWord;
+
+        const { usedCounted, usedJokers } = getBuilderUsage();
+        const jokersLeft = Math.max(0, (myTeam.jokerCount || 0) - usedJokers);
+        $('bld-joker-left').textContent = String(jokersLeft);
+        $('btn-use-joker').disabled = jokersLeft <= 0;
+
+        // 미리보기
+        const preview = $('bld-preview');
+        if (builderTokens.length === 0) {
+          preview.innerHTML = '<span class="text-sm font-normal text-slate-500">아래 보유 알파벳 타일을 눌러 문장을 조립하세요...</span>';
+        } else {
+          preview.innerHTML = builderTokens.map((t) => {
+            if (t.isSpace) return '<span class="inline-block w-3"></span>';
+            return `<span class="px-2 py-0.5 rounded-lg ${t.isJoker ? 'bg-purple-500/35 border border-purple-400 text-purple-200' : COUNTED_SET.has(t.ch) ? 'bg-emerald-500/25 border border-emerald-400 text-emerald-200' : 'bg-sky-500/25 border border-sky-400 text-sky-100'}">${t.ch}</span>`;
+          }).join('');
+        }
+
+        const sentence = builderTokens.map((t) => t.isSpace ? ' ' : t.ch).join('').replace(/\s+/g, ' ').trim();
+        const words = sentence ? sentence.split(' ').filter(Boolean) : [];
+        const hasReq = words.includes(myTeam.requiredWord);
+        const hasTwoWords = words.length >= 2 && words.every((w) => w.length >= 1);
+
+        $('chk-req-word').className = `px-2.5 py-1 rounded-full ${hasReq ? 'bg-emerald-500/25 text-emerald-300 border border-emerald-400/50' : 'bg-slate-800 text-slate-400'}`;
+        $('chk-req-word').textContent = hasReq ? `✅ 필수 단어(${myTeam.requiredWord}) 포함` : `⬜ 필수 단어(${myTeam.requiredWord}) 포함`;
+
+        $('chk-two-words').className = `px-2.5 py-1 rounded-full ${hasTwoWords ? 'bg-emerald-500/25 text-emerald-300 border border-emerald-400/50' : 'bg-slate-800 text-slate-400'}`;
+        $('chk-two-words').textContent = hasTwoWords ? `✅ ${words.length}단어 문장 완성` : '⬜ 2단어 이상 문장';
+
+        $('btn-submit-sentence').disabled = !(hasReq && hasTwoWords);
+
+        // 타일 키패드
+        const unlimSet = new Set(myTeam.unlimitedLetters || []);
+        $('bld-tiles').innerHTML = ALPHABET.map((ch) => {
+          const isCounted = COUNTED_SET.has(ch);
+          if (isCounted) {
+            const total = (myTeam.countedLetters && myTeam.countedLetters[ch]) || 0;
+            const left = Math.max(0, total - (usedCounted[ch] || 0));
+            return `
+              <button data-ch="${ch}" ${left <= 0 ? 'disabled' : ''} class="tile-btn py-2 rounded-xl border font-black text-center ${left > 0 ? 'bg-emerald-500/25 border-emerald-400 text-white active:scale-90' : 'bg-slate-800/50 border-slate-700 text-slate-600'}">
+                <div class="text-sm">${ch}</div>
+                <div class="text-[9px] text-emerald-300">×${left}</div>
+              </button>
+            `;
+          } else {
+            const has = unlimSet.has(ch);
+            return `
+              <button data-ch="${ch}" ${!has ? 'disabled' : ''} class="tile-btn py-2 rounded-xl border font-black text-center ${has ? 'bg-sky-500/25 border-sky-400 text-white active:scale-90' : 'bg-slate-800/50 border-slate-700 text-slate-600'}">
+                <div class="text-sm">${ch}</div>
+                <div class="text-[9px] text-sky-300">${has ? '∞' : '🔒'}</div>
+              </button>
+            `;
+          }
+        }).join('');
+
+        document.querySelectorAll('.tile-btn').forEach((b) => {
+          b.onclick = () => {
+            builderTokens.push({ ch: b.dataset.ch, isJoker: false, isSpace: false });
+            playTone([620], 0.04);
+            renderBuilderUI();
+          };
+        });
+
+        // 제출 내역
+        const subs = myTeam.submissions || [];
+        $('bld-submissions').innerHTML = subs.length === 0
+          ? '<div class="text-slate-500">아직 제출한 문장이 없습니다.</div>'
+          : subs.map((s) => {
+              const badge = s.status === 'approved'
+                ? '<span class="px-2 py-0.5 rounded bg-emerald-500/25 text-emerald-300 font-black">✅ 승인 (+100점)</span>'
+                : s.status === 'rejected'
+                  ? '<span class="px-2 py-0.5 rounded bg-rose-500/25 text-rose-300 font-black">✏️ 수정 요청</span>'
+                  : '<span class="px-2 py-0.5 rounded bg-amber-500/25 text-amber-300 font-black">⏳ 선생님 확인 중</span>';
+              return `
+                <div class="p-3 rounded-xl bg-slate-800/80 border border-slate-700 space-y-1">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="font-black text-white text-sm">"${s.sentence}"</span>
+                    ${badge}
+                  </div>
+                  ${s.feedback ? `<div class="text-[11px] text-sky-200">💬 선생님: ${s.feedback}</div>` : ''}
+                </div>
+              `;
+            }).join('');
+      }
+
+      $('btn-bld-space').addEventListener('click', () => {
+        if (builderTokens.length > 0 && !builderTokens[builderTokens.length - 1].isSpace) {
+          builderTokens.push({ ch: ' ', isJoker: false, isSpace: true });
+          renderBuilderUI();
+        }
+      });
+      $('btn-bld-back').addEventListener('click', () => {
+        builderTokens.pop();
+        renderBuilderUI();
+      });
+      $('btn-bld-clear').addEventListener('click', () => {
+        builderTokens = [];
+        renderBuilderUI();
+      });
+
+      // 조커 변신 모달
+      $('btn-use-joker').addEventListener('click', () => {
+        $('joker-picker-grid').innerHTML = ALPHABET.map((ch) => `
+          <button data-ch="${ch}" class="jp-btn py-2.5 rounded-xl bg-purple-500/25 border border-purple-400 text-white font-black text-sm active:scale-90">${ch}</button>
+        `).join('');
+        $('joker-picker-modal').classList.remove('hidden');
+        document.querySelectorAll('.jp-btn').forEach((b) => {
+          b.onclick = () => {
+            builderTokens.push({ ch: b.dataset.ch, isJoker: true, isSpace: false });
+            $('joker-picker-modal').classList.add('hidden');
+            playTone([784, 1046], 0.08);
+            renderBuilderUI();
+          };
+        });
+      });
+      $('btn-joker-cancel').addEventListener('click', () => $('joker-picker-modal').classList.add('hidden'));
+
+      $('btn-submit-sentence').addEventListener('click', async () => {
+        const sentence = builderTokens.map((t) => t.isSpace ? ' ' : t.ch).join('').replace(/\s+/g, ' ').trim();
+        if (!sentence) return;
+        const { usedCounted, usedJokers } = getBuilderUsage();
+        $('btn-submit-sentence').disabled = true;
+        await sendTeamEvent('submit_sentence', {
+          sentence,
+          requiredWord: myTeam.requiredWord,
+          usedCounted,
+          usedJokers
+        });
+        playTone([523, 659, 784, 1046], 0.16);
+        builderTokens = [];
+        renderBuilderUI();
+        alert(`"${sentence}" 문장을 선생님께 제출했습니다! 피드백을 기다려 주세요.`);
+      });
+    })();
+  </script>
+</body>
+</html>
