@@ -39,19 +39,123 @@ window.SEONGMUN_CONFIG = {
     { name: '10조 인디고문', color: '#6366f1', bg: 'rgba(99,102,241,0.18)' }
   ],
 
-  // 조별 필수 단어 풀 (중1~2 수준 필수 어휘 — 관리자 화면에서 수정 가능)
-  requiredWordPool: [
-    { word: 'SCIENCE', meaning: '과학', hint: '예: I love science.' },
-    { word: 'SCHOOL', meaning: '학교', hint: '예: Our school is fun.' },
-    { word: 'FRIEND', meaning: '친구', hint: '예: My friend is kind.' },
-    { word: 'DREAM', meaning: '꿈', hint: '예: Follow your dream.' },
-    { word: 'PLANET', meaning: '행성', hint: '예: Save our planet.' },
-    { word: 'MUSIC', meaning: '음악', hint: '예: Play great music.' },
-    { word: 'FUTURE', meaning: '미래', hint: '예: Bright future waits.' },
-    { word: 'ENERGY', meaning: '에너지', hint: '예: Save green energy.' },
-    { word: 'NATURE', meaning: '자연', hint: '예: We love nature.' },
-    { word: 'SMART', meaning: '똑똑한', hint: '예: Be smart today.' }
+  // --------------------------------------------------------------------------
+  // 📚 2022 개정 영어과 교육과정 기반 조별 문법·문장구조 미션 10종 (중1~2)
+  //   - 기존 GAS 백엔드와 100% 무중단 호환되도록 legacyWord와 code 모두 매핑!
+  // --------------------------------------------------------------------------
+  grammarMissions: [
+    {
+      code: 'SUGGEST', legacyWord: 'SCIENCE',
+      title: '권유형 (제안하기)',
+      pattern: "Let's + 동사원형 ~",
+      example: "Let's play soccer.",
+      guide: "친구에게 함께 하자고 제안하는 문장을 만들어 보세요! (Let's 또는 Why don't we 활용)",
+      checkRegex: /\b(LET'S|LETS|WHY\s+DON'T\s+WE|SHALL\s+WE)\b/i
+    },
+    {
+      code: 'IMPERATIVE', legacyWord: 'SCHOOL',
+      title: '명령문 (지시·응원)',
+      pattern: "동사원형 ~ / Be ~ / Don't ~",
+      example: 'Be happy today.',
+      guide: "주어(You) 없이 동사원형(또는 Be / Don't)으로 시작하는 응원·안내 문장을 만들어 보세요!",
+      checkRegex: /^(BE|DO|DON'T|DONT|GO|OPEN|CLOSE|PLAY|STUDY|KEEP|HELP|COME|LOOK|STOP|RUN|READ|WRITE|LISTEN|EAT|DRINK|LOVE|SMILE|HAVE|TAKE|MAKE|TRY|ENJOY|SAVE|CLEAN|USE|TURN)\b/i
+    },
+    {
+      code: 'QUESTION', legacyWord: 'FRIEND',
+      title: '의문문 (질문하기)',
+      pattern: 'Do / Can / Are / Is ~ ?',
+      example: 'Can you swim?',
+      guide: '상대방에게 묻는 영어 질문 문장을 만들어 보세요! (Do, Can, Are, Is, What, Where 등 활용)',
+      checkRegex: /^(DO|DOES|DID|CAN|ARE|IS|AM|WILL|WHAT|WHERE|WHO|WHEN|WHY|HOW)\b|\?$/i
+    },
+    {
+      code: 'NEGATIVE', legacyWord: 'DREAM',
+      title: '부정문 만들기',
+      pattern: "don't / doesn't / isn't / can't / not",
+      example: "I don't like rain.",
+      guide: "'~하지 않는다 / ~이 아니다' 뜻의 부정 표현(not, don't, isn't, can't 등)을 넣어 만들어 보세요!",
+      checkRegex: /\b(NOT|DON'T|DONT|DOESN'T|DOESNT|ISN'T|ISNT|AREN'T|ARENT|CAN'T|CANT|CANNOT|WON'T|WONT|NEVER)\b/i
+    },
+    {
+      code: 'PROGRESSIVE', legacyWord: 'PLANET',
+      title: '현재진행형 (~하는 중이다)',
+      pattern: 'am / is / are + 동사-ing',
+      example: 'We are eating lunch.',
+      guide: '지금 하고 있는 동작을 be동사(am/is/are) + 동사-ing 형태로 표현해 보세요!',
+      checkRegex: /\b(AM|IS|ARE)\b.*\b[A-Z]+ING\b/i
+    },
+    {
+      code: 'WILL', legacyWord: 'MUSIC',
+      title: '미래 표현 (~할 것이다)',
+      pattern: 'will + 동사원형 ~',
+      example: 'We will win today.',
+      guide: '앞으로의 계획이나 다짐을 will + 동사원형(또는 be going to)으로 표현해 보세요!',
+      checkRegex: /\b(WILL|GOING\s+TO)\b/i
+    },
+    {
+      code: 'MODAL', legacyWord: 'FUTURE',
+      title: '조동사 문장 (능력·충고)',
+      pattern: 'can / should / must + 동사원형',
+      example: 'You can do it.',
+      guide: 'can(~할 수 있다), should/must(~해야 한다) 뒤에 동사원형을 붙여 문장을 만들어 보세요!',
+      checkRegex: /\b(CAN|SHOULD|MUST|MAY)\b/i
+    },
+    {
+      code: 'EXIST', legacyWord: 'ENERGY',
+      title: '존재문 (~가 있다)',
+      pattern: 'There is / There are ~',
+      example: 'There is a big tree.',
+      guide: "어떤 사물이나 장소가 있다는 뜻을 'There is ~' 또는 'There are ~'로 표현해 보세요!",
+      checkRegex: /\bTHERE\s+(IS|ARE)\b/i
+    },
+    {
+      code: 'COMPARE', legacyWord: 'NATURE',
+      title: '비교급 문장 (~보다 더)',
+      pattern: '비교급(-er / more) + than ~',
+      example: 'Cats are faster than dogs.',
+      guide: "두 대상을 비교해 '형용사-er + than' 또는 'more + 형용사 + than' 문장을 만들어 보세요!",
+      checkRegex: /\bTHAN\b/i
+    },
+    {
+      code: 'TOINF', legacyWord: 'SMART',
+      title: 'to부정사 (~하기를 원하다/좋아하다)',
+      pattern: 'want to / like to + 동사원형',
+      example: 'I want to eat pizza.',
+      guide: "'want to ~', 'like to ~', 'need to ~', 'hope to ~'처럼 to + 동사원형을 활용해 만들어 보세요!",
+      checkRegex: /\bTO\s+[A-Z]{2,}\b/i
+    }
   ],
+
+  // 조별 필수 단어 풀 (레거시 호환용 유지)
+  requiredWordPool: [
+    { word: 'SUGGEST', meaning: '권유형' },
+    { word: 'IMPERATIVE', meaning: '명령문' },
+    { word: 'QUESTION', meaning: '의문문' },
+    { word: 'NEGATIVE', meaning: '부정문' },
+    { word: 'PROGRESSIVE', meaning: '현재진행형' },
+    { word: 'WILL', meaning: '미래 표현' },
+    { word: 'MODAL', meaning: '조동사 문장' },
+    { word: 'EXIST', meaning: '존재문' },
+    { word: 'COMPARE', meaning: '비교급 문장' },
+    { word: 'TOINF', meaning: 'to부정사' }
+  ],
+
+  // 서버에서 받은 code/word로 문법 미션 객체를 찾아주는 공통 헬퍼
+  getGrammarMission: function (codeOrWord) {
+    const key = String(codeOrWord || '').trim().toUpperCase();
+    const list = this.grammarMissions || [];
+    const found = list.find((m) => m.code === key || m.legacyWord === key);
+    if (found) return found;
+    // 선생님이 임의 텍스트를 직접 입력한 경우 그대로 표시
+    return {
+      code: key || 'CUSTOM',
+      title: key ? `자유 문법 미션 (${key})` : '권유형 (제안하기)',
+      pattern: "Let's + 동사원형 ~",
+      example: "Let's play soccer.",
+      guide: '조원들과 모은 알파벳으로 2단어 이상 영어 문장을 완성해 제출하세요!',
+      checkRegex: null
+    };
+  },
 
   // 개수 소비형 다빈도 자음 8종 (성문중 8대 특별실 릴레이 + AR 터치 파밍!)
   countedLetters: ['S', 'T', 'R', 'N', 'L', 'D', 'C', 'M'],

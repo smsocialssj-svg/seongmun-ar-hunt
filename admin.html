@@ -92,7 +92,7 @@
             <option value="10">10조</option>
           </select>
           <button id="btn-assign-teams" type="button" class="flex-1 py-2 px-3 rounded-xl bg-gradient-to-r from-sky-500 to-indigo-500 hover:from-sky-400 hover:to-indigo-400 text-white text-xs font-black shadow">
-            🎲 랜덤 조 배정 &amp; 필수단어 배포
+            🎲 랜덤 조 배정 &amp; 문법 미션 배포
           </button>
         </div>
 
@@ -160,7 +160,7 @@
     <section class="space-y-3">
       <div class="flex items-center justify-between">
         <h2 class="text-base font-black text-white">🏆 실시간 조별 현황판 (점수순)</h2>
-        <span class="text-xs text-slate-400">2.5초마다 자동 갱신 · 필수 단어 클릭 시 즉시 수정 가능</span>
+        <span class="text-xs text-slate-400">2.5초마다 자동 갱신 · 조별 문법 미션 드롭다운으로 즉시 변경 가능</span>
       </div>
       <div id="teams-board" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
         <div class="col-span-full bg-slate-900 border border-slate-800 rounded-3xl p-8 text-center text-sm text-slate-400">
@@ -311,6 +311,7 @@
           $('submissions-panel').innerHTML = '<div class="col-span-full text-xs text-slate-500 py-3">아직 제출된 영어 문장이 없습니다.</div>';
         } else {
           $('submissions-panel').innerHTML = allSubs.map(({ team, sub }) => {
+            const gm = CFG.getGrammarMission(team.requiredWord);
             const isPending = sub.status === 'pending';
             const badge = sub.status === 'approved'
               ? '<span class="px-2 py-0.5 rounded bg-emerald-500/25 text-emerald-300 text-[11px] font-black">✅ 승인완료</span>'
@@ -320,11 +321,15 @@
             return `
               <div class="p-4 rounded-2xl border ${isPending ? 'bg-slate-950 border-amber-400' : 'bg-slate-950/60 border-slate-800'} space-y-2">
                 <div class="flex items-center justify-between gap-2">
-                  <div class="flex items-center gap-2">
+                  <div class="flex flex-wrap items-center gap-2">
                     <span class="px-2 py-0.5 rounded-lg text-xs font-black text-white" style="background:${team.color}">${team.name}</span>
-                    <span class="text-xs text-slate-400">제출자: ${sub.studentName} · 필수: <strong class="text-amber-300">${team.requiredWord}</strong></span>
+                    <span class="text-xs text-slate-300">제출자: ${sub.studentName}</span>
                   </div>
                   ${badge}
+                </div>
+                <div class="px-2.5 py-1.5 rounded-xl bg-amber-500/10 border border-amber-400/35 text-xs">
+                  <span class="text-amber-300 font-black">🎯 배정 문법: ${gm.title}</span>
+                  <span class="text-sky-300 font-mono ml-1.5">(${gm.pattern})</span>
                 </div>
                 <div class="text-lg font-black text-white bg-slate-900 px-3 py-2 rounded-xl border border-slate-700">"${sub.sentence}"</div>
                 ${isPending ? `
@@ -385,13 +390,23 @@
                   </div>
                 </div>
 
-                <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-950 border border-slate-800">
-                  <div class="text-xs">
-                    <span class="text-slate-400">필수 단어:</span>
-                    <strong class="text-amber-300 text-sm tracking-wider ml-1">${tm.requiredWord}</strong>
-                    <span class="text-slate-400 text-[11px]">(${tm.requiredMeaning || ''})</span>
-                  </div>
-                  <button data-tid="${tm.id}" data-word="${tm.requiredWord}" data-meaning="${tm.requiredMeaning || ''}" class="edit-word-btn px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[10px] font-bold text-sky-300">수정</button>
+                <div class="p-2.5 rounded-xl bg-slate-950 border border-slate-800 space-y-1.5">
+                  ${(() => {
+                    const gm = CFG.getGrammarMission(tm.requiredWord);
+                    const opts = CFG.grammarMissions.map((m) =>
+                      `<option value="${m.code}" ${m.code === gm.code ? 'selected' : ''}>${m.title} (${m.pattern})</option>`
+                    ).join('');
+                    return `
+                      <div class="flex items-center justify-between gap-2">
+                        <span class="text-[11px] font-black text-amber-300">🎯 조별 문법 미션</span>
+                        <span class="text-[10px] font-mono text-sky-300">${gm.pattern}</span>
+                      </div>
+                      <select data-tid="${tm.id}" class="change-grammar-sel w-full px-2.5 py-1.5 rounded-lg bg-slate-800 border border-slate-600 text-xs font-bold text-white">
+                        ${opts}
+                      </select>
+                      <div class="text-[10px] text-slate-400">예시: <span class="text-emerald-300 italic">${gm.example}</span></div>
+                    `;
+                  })()}
                 </div>
 
                 <div class="grid grid-cols-3 gap-1.5 text-center text-[11px]">
@@ -420,12 +435,10 @@
             `;
           }).join('');
 
-          document.querySelectorAll('.edit-word-btn').forEach((b) => {
-            b.onclick = () => {
-              const nw = prompt('새 영단어를 입력하세요 (영문 대문자):', b.dataset.word);
-              if (!nw) return;
-              const nm = prompt('단어 뜻을 입력하세요:', b.dataset.meaning || '') || '';
-              adminCmd('update_team_word', { teamId: b.dataset.tid, word: nw, meaning: nm });
+          document.querySelectorAll('.change-grammar-sel').forEach((sel) => {
+            sel.onchange = () => {
+              const chosen = CFG.getGrammarMission(sel.value);
+              adminCmd('update_team_word', { teamId: sel.dataset.tid, word: chosen.code, meaning: chosen.title });
             };
           });
         }
