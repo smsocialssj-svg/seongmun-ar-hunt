@@ -197,8 +197,12 @@
           </div>
         </div>
 
-        <!-- 하단 보조 도구 (수동 코드 입력) -->
+        <!-- 하단 보조 도구 (플래시 토글 + 수동 코드 입력) -->
         <div class="flex items-center justify-center gap-2">
+          <button id="btn-toggle-torch" type="button"
+            class="px-3.5 py-2.5 rounded-2xl bg-slate-900/90 hover:bg-slate-800 border border-amber-400/60 text-xs font-black text-amber-200 shadow-lg backdrop-blur-md active:scale-95 transition">
+            🔦 플래시 OFF
+          </button>
           <button id="btn-manual-code" type="button"
             class="px-4 py-2.5 rounded-2xl bg-slate-900/90 hover:bg-slate-800 border border-slate-500 text-xs font-black text-white shadow-lg backdrop-blur-md">
             ⌨️ 카드 코드 직접 입력
@@ -493,6 +497,7 @@
 
       // 카메라 & 스캔 제어
       let cameraStream = null;
+      let torchOn = false;
       let scanLoopId = null;
       let barcodeDetector = null;
       let scanCooldownUntil = 0;
@@ -852,12 +857,52 @@
       }
 
       function stopCamera() {
+        torchOn = false;
+        updateTorchButtonUI();
         if (scanLoopId) { cancelAnimationFrame(scanLoopId); scanLoopId = null; }
         if (cameraStream) {
           cameraStream.getTracks().forEach((t) => t.stop());
           cameraStream = null;
         }
       }
+
+      function updateTorchButtonUI() {
+        const btn = $('btn-toggle-torch');
+        if (!btn) return;
+        if (torchOn) {
+          btn.textContent = '🔦 플래시 ON';
+          btn.className = 'px-3.5 py-2.5 rounded-2xl bg-amber-400 text-slate-950 border border-amber-200 text-xs font-black shadow-[0_0_20px_rgba(251,191,36,0.6)] active:scale-95 transition';
+        } else {
+          btn.textContent = '🔦 플래시 OFF';
+          btn.className = 'px-3.5 py-2.5 rounded-2xl bg-slate-900/90 hover:bg-slate-800 border border-amber-400/60 text-xs font-black text-amber-200 shadow-lg backdrop-blur-md active:scale-95 transition';
+        }
+      }
+
+      $('btn-toggle-torch').addEventListener('click', async () => {
+        if (!cameraStream) {
+          await startCamera();
+          if (!cameraStream) {
+            alert('먼저 카메라 권한을 허용해 주세요!');
+            return;
+          }
+        }
+        const track = cameraStream.getVideoTracks()[0];
+        if (!track) return;
+        const caps = typeof track.getCapabilities === 'function' ? track.getCapabilities() : {};
+        if (!caps || !caps.torch) {
+          alert('💡 현재 브라우저(예: 아이폰 Safari)는 웹 카메라 플래시 제어를 지원하지 않습니다.\n\n어두운 곳에서는 조원 스마트폰 손전등으로 카드를 비춰주거나, 옆의 [⌨️ 카드 코드 직접 입력]을 이용해 주세요!');
+          return;
+        }
+        try {
+          const next = !torchOn;
+          await track.applyConstraints({ advanced: [{ torch: next }] });
+          torchOn = next;
+          updateTorchButtonUI();
+          playTone([next ? 880 : 440], 0.06);
+        } catch (_) {
+          alert('이 기기에서는 웹 플래시를 켤 수 없습니다. 조원 손전등이나 [⌨️ 카드 코드 직접 입력]을 이용해 주세요!');
+        }
+      });
 
       $('btn-retry-camera').addEventListener('click', startCamera);
 
