@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>진행자 &amp; 관리자 콘솔 매뉴얼 — 성문중 AR 알파벳 트레저 헌트</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;700;900&display=swap');
+    * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+    html { scroll-behavior: smooth; }
+    body { font-family: 'Noto Sans KR', sans-serif; background: #070d1d; color: #f1f5f9; }
+    .title-font { font-family: 'Jua', 'Noto Sans KR', sans-serif; }
+    @page { size: A4 portrait; margin: 12mm; }
+    @media print {
+      body { background: #ffffff !important; color: #0f172a !important; }
+      .no-print { display: none !important; }
+      .card-box {
+        background: #ffffff !important;
+        border: 1.5px solid #cbd5e1 !important;
+        color: #0f172a !important;
+        box-shadow: none !important;
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
+      .card-box * { color: #0f172a !important; }
+      .script-box { background: #f8fafc !important; border-color: #64748b !important; }
+    }
+  </style>
+</head>
+<body class="min-h-screen pb-16">
+  <!-- 상단 네비게이션 바 -->
+  <header class="no-print sticky top-0 z-30 bg-slate-950/95 backdrop-blur-md border-b border-white/10 px-4 py-3">
+    <div class="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-2.5">
+      <div class="flex items-center gap-2.5">
+        <span class="w-9 h-9 rounded-xl bg-gradient-to-br from-sky-500 to-emerald-400 flex items-center justify-center text-lg shadow">📖</span>
+        <div>
+          <h1 class="title-font text-lg text-white leading-tight">성문중 AR 트레저 헌트 — 진행자 완전 매뉴얼</h1>
+          <div class="text-[11px] text-slate-400">처음 운영하는 선생님·보조 진행자용 콘솔 &amp; 현장 대본 가이드</div>
+        </div>
+      </div>
+      <div class="flex flex-wrap items-center gap-1.5">
+        <a href="./admin.html" class="px-3 py-1.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 text-xs font-black">🎛️ 콘솔로 돌아가기</a>
+        <a href="./index.html" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-xs font-bold">🏠 홈</a>
+        <button onclick="window.print()" type="button" class="px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-black">🖨️ 인쇄 / PDF 저장</button>
+        <button id="btn-download-html" type="button" class="px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-black">⬇️ HTML 파일 저장</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 빠른 목차 점프 바 -->
+  <nav class="no-print max-w-5xl mx-auto px-4 pt-4">
+    <div class="flex flex-wrap gap-1.5 p-2.5 rounded-2xl bg-slate-900/90 border border-slate-800 text-xs font-bold">
+      <a href="#sec-overview" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-sky-500/25 text-sky-300">1. 게임 구조</a>
+      <a href="#sec-prep" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-sky-500/25 text-sky-300">2. 사전 준비 &amp; 8대 장소</a>
+      <a href="#sec-console" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-sky-500/25 text-sky-300">3. 콘솔 버튼 가이드</a>
+      <a href="#sec-script" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-sky-500/25 text-emerald-300">4. 진행 타임라인 &amp; 안내 대본</a>
+      <a href="#sec-grammar" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-sky-500/25 text-amber-300">5. 10종 문법 채점표</a>
+      <a href="#sec-faq" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-sky-500/25 text-rose-300">6. 돌발 상황 FAQ</a>
+    </div>
+  </nav>
+
+  <main class="max-w-5xl mx-auto p-4 space-y-6">
+
+    <!-- 배너 -->
+    <section class="card-box p-6 rounded-3xl bg-gradient-to-br from-slate-900 via-slate-900 to-sky-950/60 border border-sky-500/40 shadow-xl">
+      <div class="inline-block px-3 py-1 rounded-full bg-sky-500/20 border border-sky-400/40 text-sky-300 text-xs font-black mb-2">
+        🏫 성문중학교 STEAM 5교과 융합 AR 활동 (영어·수학·과학·정보·체육)
+      </div>
+      <h2 class="title-font text-3xl text-white">누구나 5분 만에 운영하는 진행자·관리자 콘솔 매뉴얼</h2>
+      <p class="text-sm text-slate-300 mt-2 leading-relaxed">
+        이 매뉴얼은 게임을 직접 기획하지 않은 선생님이나 보조 진행자라도 <strong>콘솔 조작 · 학생 안내 멘트 · 영어 문법 채점 · 돌발 상황 대처</strong>까지 막힘없이 운영할 수 있도록 정리한 현장용 가이드입니다.
+      </p>
+      <div class="mt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 text-xs">
+        <a href="https://smsocialssj-svg.github.io/seongmun-ar-hunt/admin.html" target="_blank" class="p-3 rounded-2xl bg-slate-950/80 border border-sky-500/40 hover:border-sky-400">
+          <div class="font-black text-sky-300">🎛️ 선생님 콘솔</div>
+          <div class="text-slate-300 mt-0.5">PIN: <strong class="text-amber-300 font-mono">1211</strong></div>
+        </a>
+        <a href="https://smsocialssj-svg.github.io/seongmun-ar-hunt/" target="_blank" class="p-3 rounded-2xl bg-slate-950/80 border border-emerald-500/40 hover:border-emerald-400">
+          <div class="font-black text-emerald-300">📱 학생용 AR 웹앱</div>
+          <div class="text-slate-300 mt-0.5">QR 입장 · 별도 앱 설치 없음</div>
+        </a>
+        <a href="https://smsocialssj-svg.github.io/seongmun-ar-hunt/cards.html" target="_blank" class="p-3 rounded-2xl bg-slate-950/80 border border-indigo-500/40 hover:border-indigo-400">
+          <div class="font-black text-indigo-300">🖨️ 웹 카드 인쇄기</div>
+          <div class="text-slate-300 mt-0.5">52장 카드 · 8대 장소 A4 4분할</div>
+        </a>
+        <a href="https://drive.google.com/drive/folders/1iCVd5eGZXo72la0mNIh7vhSAKg4yWBIh" target="_blank" class="p-3 rounded-2xl bg-slate-950/80 border border-amber-500/40 hover:border-amber-400">
+          <div class="font-black text-amber-300">📁 Google Drive PDF 4종</div>
+          <div class="text-slate-300 mt-0.5">카드·장소·정답표·접속QR 완비</div>
+        </a>
+      </div>
+    </section>
+
+    <!-- 1. 게임 구조 -->
+    <section id="sec-overview" class="card-box p-6 rounded-3xl bg-slate-900 border border-slate-700 space-y-4">
+      <h2 class="title-font text-2xl text-sky-300">1. 게임 한눈에 이해하기 (핵심 흐름 &amp; 3가지 수집 규칙)</h2>
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center text-xs">
+        <div class="p-3 rounded-2xl bg-slate-950 border border-slate-800">
+          <div class="text-lg">📱</div>
+          <div class="font-black text-white mt-1">① 입장 &amp; 조 배정</div>
+          <div class="text-slate-400 mt-0.5">QR 입장 → 랜덤 조 편성 &amp; 문법 미션 부여</div>
+        </div>
+        <div class="p-3 rounded-2xl bg-slate-950 border border-slate-800">
+          <div class="text-lg">📷</div>
+          <div class="font-black text-white mt-1">② 52장 AR 탐색</div>
+          <div class="text-slate-400 mt-0.5">퀴즈·AR슈팅/흔들기/타이밍·IQ수학 암호</div>
+        </div>
+        <div class="p-3 rounded-2xl bg-slate-950 border border-slate-800">
+          <div class="text-lg">🏃‍♂️</div>
+          <div class="font-black text-white mt-1">③ 8대 특별실 릴레이</div>
+          <div class="text-slate-400 mt-0.5">장소 QR 스캔 → 자동인증 → AR 터치 파밍</div>
+        </div>
+        <div class="p-3 rounded-2xl bg-slate-950 border border-slate-800">
+          <div class="text-lg">✍️</div>
+          <div class="font-black text-white mt-1">④ 문장 제출 &amp; 심사</div>
+          <div class="text-slate-400 mt-0.5">문법 미션 영작 제출 → 선생님 승인 (+100점)</div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+        <div class="p-4 rounded-2xl bg-sky-500/10 border border-sky-400/40 space-y-1">
+          <div class="font-black text-sky-300 text-sm">♾️ 일반 알파벳 18종 (무한 사용)</div>
+          <p class="text-slate-200 leading-relaxed">교과 퀴즈, AR 슈팅·흔들기·타이밍, IQ 4·5·6자리 수학 암호를 풀면 해금됩니다. <strong>한 번 해금하면 문장을 만들 때 몇 번이든 중복 사용</strong>할 수 있습니다.</p>
+        </div>
+        <div class="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-400/40 space-y-1">
+          <div class="font-black text-emerald-300 text-sm">🏃‍♂️ 다빈도 자음 8종 (×N 개수 소비)</div>
+          <p class="text-slate-200 leading-relaxed"><strong>S, T, R, N, L, D, C, M</strong> 8개는 쓴 만큼 개수가 필요합니다. 복도 카드로 이동 지령을 받은 뒤 <strong>8대 특별실 체크포인트 QR</strong>을 스캔해 12초 AR 터치 게임으로 <strong>1~4개 중복 파밍</strong>합니다.</p>
+        </div>
+        <div class="p-4 rounded-2xl bg-purple-500/10 border border-purple-400/40 space-y-1">
+          <div class="font-black text-purple-300 text-sm">🃏 만능 조커 ★ (연계 수집 퀘스트)</div>
+          <p class="text-slate-200 leading-relaxed">조커 카드를 스캔하면 퀘스트(<code>J+K</code>, <code>Q+Z</code>, <code>V+X</code>, <code>W+Y</code>)가 열립니다. 두 희귀 알파벳을 모은 뒤 <strong>[조 가방]에서 ★ 받기</strong>를 누르면 어떤 알파벳으로든 변신하는 조커 획득!</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. 사전 준비 & 8대 특별실 -->
+    <section id="sec-prep" class="card-box p-6 rounded-3xl bg-slate-900 border border-slate-700 space-y-4">
+      <h2 class="title-font text-2xl text-emerald-300">2. 행사 시작 30분 전 사전 준비 &amp; 8대 특별실 부착표</h2>
+      <ul class="space-y-2 text-sm text-slate-200 list-disc pl-5">
+        <li><strong>Google Drive PDF 4종 출력:</strong> 52장 카드(A4 13장) + 8대 특별실 QR(A4 2장)은 <strong>가로 1번·세로 1번 자르면 여백 0%</strong>로 재단 완료!</li>
+        <li><strong>52장 카드 부착 팁:</strong> 카드 겉면에는 알파벳이 숨겨져 있고 화풍(행성·단어책·OX방패·드론·금고)으로만 힌트가 보입니다. 빛 반사가 적은 벽면 눈높이에 부착하고, <strong>정답·배치표 PDF</strong>에 위치를 메모해 두세요.</li>
+        <li><strong>교실 TV/PC 세팅:</strong> <code>admin.html</code> 로그인(PIN <code>1211</code>) 후 이전 테스트 데이터가 남아 있다면 <strong>[🗑️ 전체 초기화]</strong>를 눌러 깨끗하게 비워둡니다.</li>
+      </ul>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-xs border-collapse border border-slate-700">
+          <thead>
+            <tr class="bg-slate-950 text-emerald-300 text-left">
+              <th class="p-2.5 border border-slate-700">코드</th>
+              <th class="p-2.5 border border-slate-700">성문중 특별실</th>
+              <th class="p-2.5 border border-slate-700">권장 부착 위치</th>
+              <th class="p-2.5 border border-slate-700">파밍 자음</th>
+              <th class="p-2.5 border border-slate-700">연계 복도 카드</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-800">
+            <tr><td class="p-2 font-mono font-bold text-sky-300">LOC-SCI</td><td class="p-2 font-bold">🧪 과학실</td><td class="p-2">과학실 실험대 / 입구 앞</td><td class="p-2 font-black text-amber-300">S</td><td class="p-2 font-mono">SM-19</td></tr>
+            <tr><td class="p-2 font-mono font-bold text-sky-300">LOC-ART</td><td class="p-2 font-bold">🎨 미술실</td><td class="p-2">미술실 책상 위</td><td class="p-2 font-black text-amber-300">T</td><td class="p-2 font-mono">SM-20</td></tr>
+            <tr><td class="p-2 font-mono font-bold text-sky-300">LOC-MUS</td><td class="p-2 font-bold">🎵 음악실</td><td class="p-2">음악실 피아노 / 입구 앞</td><td class="p-2 font-black text-amber-300">R</td><td class="p-2 font-mono">SM-18</td></tr>
+            <tr><td class="p-2 font-mono font-bold text-sky-300">LOC-WOD</td><td class="p-2 font-bold">🪚 목공실</td><td class="p-2">목공실 작업대 앞</td><td class="p-2 font-black text-amber-300">N</td><td class="p-2 font-mono">SM-14</td></tr>
+            <tr><td class="p-2 font-mono font-bold text-sky-300">LOC-COM</td><td class="p-2 font-bold">💻 컴퓨터실</td><td class="p-2">컴퓨터실 앞 / 교탁</td><td class="p-2 font-black text-amber-300">L</td><td class="p-2 font-mono">SM-12</td></tr>
+            <tr><td class="p-2 font-mono font-bold text-sky-300">LOC-GYM</td><td class="p-2 font-bold">🏀 체육관</td><td class="p-2">체육관 입구 앞</td><td class="p-2 font-black text-amber-300">D</td><td class="p-2 font-mono">SM-04</td></tr>
+            <tr><td class="p-2 font-mono font-bold text-sky-300">LOC-CHP</td><td class="p-2 font-bold">🕊️ 예배실</td><td class="p-2">예배실 입구 앞</td><td class="p-2 font-black text-amber-300">C</td><td class="p-2 font-mono">SM-03</td></tr>
+            <tr><td class="p-2 font-mono font-bold text-sky-300">LOC-STR</td><td class="p-2 font-bold">🏟️ 운동장 창고</td><td class="p-2">운동장 창고(컨테이너) 앞</td><td class="p-2 font-black text-amber-300">M</td><td class="p-2 font-mono">SM-13</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 3. 콘솔 버튼별 가이드 -->
+    <section id="sec-console" class="card-box p-6 rounded-3xl bg-slate-900 border border-slate-700 space-y-4">
+      <h2 class="title-font text-2xl text-sky-300">3. 🎛️ 선생님 관리자 콘솔 (admin.html) 버튼별 완벽 가이드</h2>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+        <div class="p-4 rounded-2xl bg-slate-950 border border-slate-800 space-y-2">
+          <div class="font-black text-sky-300 text-sm">👥 1단계 패널 — 접속 학생 &amp; 랜덤 조 배정</div>
+          <div>• <strong>📱 학생 입장 QR 크게 보기 (상단):</strong> 교실 TV에 대형 QR을 띄워 20명이 한 번에 입장하게 합니다.</div>
+          <div>• <strong>+ 테스트 학생 6명:</strong> 혼자 리허설할 때만 사용하세요! *(본 수업에선 클릭 금지)*</div>
+          <div>• <strong>조 개수 선택 (2~10조):</strong> 20명 기준 <strong>7조(2~3인 1조)</strong> 추천.</div>
+          <div>• <strong>🎲 랜덤 조 배정 &amp; 문법 미션 배포:</strong> 접속 학생을 무작위로 나누고 조마다 중복 없는 문법 미션을 자동 배정합니다. (게임 시작 전 몇 번이든 재추첨 가능)</div>
+          <div>• <strong>학생 이름 옆 ✕:</strong> 중복 접속·오타 학생을 명단에서 삭제합니다.</div>
+        </div>
+
+        <div class="p-4 rounded-2xl bg-slate-950 border border-slate-800 space-y-2">
+          <div class="font-black text-emerald-300 text-sm">🚀 2단계 패널 — 게임 시작 / 종료 / 리셋 / 공지</div>
+          <div>• <strong>제한시간 + ▶ 게임 시작!:</strong> 모든 학생 화면이 자동으로 AR 스캐너로 전환되며 타이머가 시작됩니다.</div>
+          <div>• <strong>🏁 게임 종료:</strong> 모든 학생 폰에 최종 점수 &amp; 탐험 종료 화면을 띄웁니다.</div>
+          <div class="p-2 rounded-xl bg-amber-500/15 border border-amber-400/40 text-amber-200">
+            <strong>⚠️ 리셋 버튼 주의:</strong><br>
+            - <strong>🔄 판만 리셋(학생 유지):</strong> 같은 반 2라운드 시작용<br>
+            - <strong>🗑️ 전체 초기화:</strong> 명단 포함 완전 삭제 (다른 반 시작용)
+          </div>
+          <div>• <strong>📢 전체 공지 발송:</strong> 모든 학생 폰 상단에 알림음 + 공지 팝업(14초)을 즉시 전송합니다.</div>
+        </div>
+
+        <div class="p-4 rounded-2xl bg-slate-950 border border-amber-400/40 space-y-2">
+          <div class="font-black text-amber-300 text-sm">📝 실시간 영어 문장 제출 심사함 (핵심!)</div>
+          <div>• 학생이 문장을 제출하면 빨간 <strong>대기 중 N건</strong> 배지가 깜빡입니다.</div>
+          <div>• 카드에 <strong>🎯 배정 문법 (공식)</strong>과 <strong>학생 제출 문장</strong>이 나란히 뜹니다.</div>
+          <div>• <strong>✅ 통과 승인 (+100점):</strong> 문법·의미가 적절하면 클릭! (통과한 조도 추가 문장 제출로 보너스 점수 가능)</div>
+          <div>• <strong>✏️ 수정 요청:</strong> 짧은 힌트 피드백을 보내면 학생이 수정 후 재제출합니다.</div>
+        </div>
+
+        <div class="p-4 rounded-2xl bg-slate-950 border border-slate-800 space-y-2">
+          <div class="font-black text-purple-300 text-sm">🏆 실시간 조별 현황판 &amp; 점수 체계</div>
+          <div>• 2.5초마다 점수순 자동 정렬! 조 카드 안의 <strong>드롭다운</strong>으로 게임 중에도 문법 미션을 1초 만에 변경할 수 있습니다.</div>
+          <div class="grid grid-cols-2 gap-1 pt-1 text-[11px] text-slate-300">
+            <div>• 퀴즈/흔들기/타이밍: <strong class="text-white">+25</strong></div>
+            <div>• AR슈팅/IQ수학암호: <strong class="text-white">+30</strong></div>
+            <div>• 특별실 지령 발견: <strong class="text-white">+10</strong></div>
+            <div>• 특별실 AR파밍: <strong class="text-white">+20~80</strong></div>
+            <div>• 조커 ★ 완료: <strong class="text-white">+50</strong></div>
+            <div>• 함정 OX 방어성공: <strong class="text-white">+15</strong></div>
+            <div class="col-span-2 text-emerald-300 font-black">• 선생님 문장 제출 승인: +100점!</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. 현장 타임라인 & 안내 대본 -->
+    <section id="sec-script" class="card-box p-6 rounded-3xl bg-slate-900 border border-emerald-500/40 space-y-4">
+      <h2 class="title-font text-2xl text-emerald-300">4. 🎤 진행자 현장 타임라인 &amp; 그대로 읽는 학생 안내 대본</h2>
+
+      <div class="space-y-3 text-sm">
+        <div class="script-box p-4 rounded-2xl bg-slate-950 border-l-4 border-sky-400 space-y-1.5">
+          <div class="text-xs font-black text-sky-300">[00 ~ 05분] 입장 &amp; 랜덤 조 배정</div>
+          <p class="text-slate-100 leading-relaxed">
+            “여러분, 화면의 QR 코드를 스마트폰 카메라로 찍고 들어오세요! 학교 와이파이에 연결하고, 이름 칸에 <strong>학년-반 이름(예: 1-2 홍길동)</strong>을 정확히 적은 뒤 <strong>[대기실 입장하기]</strong>를 눌러주세요. … (인원 확인 후 랜덤 조 배정 클릭) … 조 배정이 끝났습니다! 스마트폰 화면에서 우리 조 이름, 조원, 그리고 <strong>우리 조 영어 문법 미션</strong>을 확인하고 지금 조원끼리 모여 앉으세요!”
+          </p>
+        </div>
+
+        <div class="script-box p-4 rounded-2xl bg-slate-950 border-l-4 border-emerald-400 space-y-1.5">
+          <div class="text-xs font-black text-emerald-300">[05 ~ 08분] 핵심 규칙 3분 브리핑 (그대로 읽기)</div>
+          <p class="text-slate-100 leading-relaxed">
+            “출발 전 딱 4가지만 기억하세요!<br>
+            <strong>1)</strong> 게임 시작 시 <strong>카메라 권한을 꼭 ‘허용’</strong>하세요! 학교 곳곳에 붙은 52장 일러스트 카드의 오른쪽 아래 작은 QR을 비추면 미션이 열립니다.<br>
+            <strong>2)</strong> 카드의 <strong>그림 화풍이 힌트</strong>예요! 행성·플라스크는 과학, 단어책은 영어, 황금 금고는 IQ 수학, O/X 방패는 함정 카드입니다. (함정에 걸려도 10초 OX 퀴즈를 맞히면 즉시 탈출 + 보너스 점수!)<br>
+            <strong>3)</strong> <strong>S, T, R, N, L, D, C, M</strong> 8개 알파벳 카드는 <strong>과학실·미술실·음악실·목공실·컴퓨터실·체육관·예배실·운동장 창고</strong> 이동 지령이 뜹니다! 조원끼리 역할을 나눠 달려가 장소 QR을 찍으면 <strong>AR 터치 파밍 게임</strong>으로 여러 개를 한 번에 얻을 수 있어요.<br>
+            <strong>4)</strong> 모은 알파벳은 조 가방에 실시간 공유됩니다. <strong>[✍️ 문장 제작]</strong> 탭에서 우리 조 문법 미션에 맞는 2단어 이상 영어 문장을 만들어 제출하면 선생님이 실시간 승인해 <strong>+100점</strong>을 드립니다! <strong>복도에서는 뛰지 말고 안전하게 탐험하세요!</strong>”
+          </p>
+        </div>
+
+        <div class="script-box p-4 rounded-2xl bg-slate-950 border-l-4 border-amber-400 space-y-1.5">
+          <div class="text-xs font-black text-amber-300">[08 ~ 38분] 본 게임 운영 &amp; 추천 공지 팝업 멘트</div>
+          <div class="text-xs text-slate-200 space-y-1">
+            <div>• <strong>15분 경과 시 공지:</strong> <code>⏰ 절반 지났습니다! 부족한 다빈도 자음(S,T,R,N,L,D,C,M)은 8대 특별실 릴레이로 파밍하세요!</code></div>
+            <div>• <strong>10분 남았을 때 공지:</strong> <code>🔥 10분 남았습니다! [문장 제작] 탭에서 첫 영어 문장을 제출해 +100점을 확보하세요!</code></div>
+            <div>• <strong>3분 남았을 때 공지:</strong> <code>🚨 3분 남았습니다! 마지막 문장을 제출하고 모두 교실로 천천히 복귀해 주세요!</code></div>
+          </div>
+        </div>
+
+        <div class="script-box p-4 rounded-2xl bg-slate-950 border-l-4 border-purple-400 space-y-1">
+          <div class="text-xs font-black text-purple-300">[38 ~ 45분] 게임 종료 &amp; 시상 마무리</div>
+          <p class="text-slate-200 text-xs">콘솔에서 <strong>[🏁 게임 종료]</strong>를 누른 뒤, 교실 TV에 실시간 순위판과 각 조가 완성한 영어 문장을 함께 띄워 발표·시상하며 마무리합니다.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. 10종 문법 채점 기준표 -->
+    <section id="sec-grammar" class="card-box p-6 rounded-3xl bg-slate-900 border border-amber-400/40 space-y-3">
+      <h2 class="title-font text-2xl text-amber-300">5. 📚 2022 개정 교육과정 10종 문법 미션 빠른 채점표</h2>
+      <p class="text-xs text-slate-300">대문자 타일로 조립하므로 대소문자·마침표는 신경 쓰지 말고 <strong>핵심 문법 구조와 의미</strong>가 통하면 관대하게 승인(+100점)해 주세요!</p>
+      <div class="overflow-x-auto">
+        <table class="w-full text-xs border-collapse border border-slate-700">
+          <thead>
+            <tr class="bg-slate-950 text-amber-300 text-left">
+              <th class="p-2 border border-slate-700">문법 미션</th>
+              <th class="p-2 border border-slate-700">핵심 공식</th>
+              <th class="p-2 border border-slate-700">✅ 승인 예시</th>
+              <th class="p-2 border border-slate-700">✏️ 수정 요청 팁</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-800">
+            <tr><td class="p-2 font-black">1. 권유형</td><td class="p-2 font-mono text-sky-300">Let's + 동사원형</td><td class="p-2 text-emerald-300">LET'S PLAY SOCCER</td><td class="p-2">Let's 뒤에는 동사원형만!</td></tr>
+            <tr><td class="p-2 font-black">2. 명령문</td><td class="p-2 font-mono text-sky-300">동사원형 / Be ~</td><td class="p-2 text-emerald-300">BE HAPPY TODAY</td><td class="p-2">주어 없이 동사원형/Be로 시작!</td></tr>
+            <tr><td class="p-2 font-black">3. 의문문</td><td class="p-2 font-mono text-sky-300">Do / Can / Are ~?</td><td class="p-2 text-emerald-300">CAN YOU SWIM?</td><td class="p-2">Do/Can/Are를 문장 맨 앞으로!</td></tr>
+            <tr><td class="p-2 font-black">4. 부정문</td><td class="p-2 font-mono text-sky-300">don't / isn't / can't</td><td class="p-2 text-emerald-300">I DON'T LIKE RAIN</td><td class="p-2">일반동사 부정은 don't 사용!</td></tr>
+            <tr><td class="p-2 font-black">5. 현재진행형</td><td class="p-2 font-mono text-sky-300">am/is/are + -ing</td><td class="p-2 text-emerald-300">WE ARE EATING</td><td class="p-2">be동사(am/is/are) 빠뜨리지 않기!</td></tr>
+            <tr><td class="p-2 font-black">6. 미래 표현</td><td class="p-2 font-mono text-sky-300">will + 동사원형</td><td class="p-2 text-emerald-300">WE WILL WIN TODAY</td><td class="p-2">will 뒤에는 동사원형!</td></tr>
+            <tr><td class="p-2 font-black">7. 조동사</td><td class="p-2 font-mono text-sky-300">can/should/must + 동원</td><td class="p-2 text-emerald-300">YOU CAN DO IT</td><td class="p-2">조동사 뒤에 동작(동사원형) 넣기!</td></tr>
+            <tr><td class="p-2 font-black">8. 존재문</td><td class="p-2 font-mono text-sky-300">There is / There are</td><td class="p-2 text-emerald-300">THERE IS A BIG TREE</td><td class="p-2">여러 개(복수)일 때는 There are!</td></tr>
+            <tr><td class="p-2 font-black">9. 비교급</td><td class="p-2 font-mono text-sky-300">-er / more + than</td><td class="p-2 text-emerald-300">CATS ARE FASTER THAN DOGS</td><td class="p-2">비교 대상 앞에 than 꼭 넣기!</td></tr>
+            <tr><td class="p-2 font-black">10. to부정사</td><td class="p-2 font-mono text-sky-300">want to / like to + 동원</td><td class="p-2 text-emerald-300">I WANT TO EAT PIZZA</td><td class="p-2">to 뒤에 명사 말고 동사원형 넣기!</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 6. 돌발 상황 FAQ -->
+    <section id="sec-faq" class="card-box p-6 rounded-3xl bg-slate-900 border border-rose-500/40 space-y-3">
+      <h2 class="title-font text-2xl text-rose-300">6. 🚑 현장 돌발 상황 대처 FAQ</h2>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+        <div class="p-3.5 rounded-2xl bg-slate-950 border border-slate-800">
+          <div class="font-black text-amber-300">Q. 카메라가 안 켜지거나 QR 인식이 안 돼요!</div>
+          <p class="text-slate-300 mt-1">스캐너 하단 <strong>[⌨️ 카드 코드 직접 입력]</strong> 버튼에 카드 번호(예: <code>SM-01</code>, <code>LOC-ART</code>)를 입력하면 카메라 없이도 100% 똑같이 열립니다. (iPhone은 Safari, Android는 Chrome 권장)</p>
+        </div>
+        <div class="p-3.5 rounded-2xl bg-slate-950 border border-slate-800">
+          <div class="font-black text-amber-300">Q. 학생이 브라우저를 닫았거나 늦게 왔어요!</div>
+          <p class="text-slate-300 mt-1">닫은 학생은 <strong>같은 이름으로 재입장</strong>하면 기존 조로 자동 복구됩니다. 늦게 온 학생은 게임 중 입장해도 <strong>인원이 가장 적은 조에 자동 합류</strong>됩니다.</p>
+        </div>
+        <div class="p-3.5 rounded-2xl bg-slate-950 border border-slate-800">
+          <div class="font-black text-amber-300">Q. 조커 퀘스트(J+K 등) 글자를 다 모았는데 조커가 안 들어와요!</div>
+          <p class="text-slate-300 mt-1">학생 앱 하단 <strong>[🎒 조 가방]</strong> 탭의 조커 퀘스트 목록에서 보라색 <strong>[★ 받기]</strong> 버튼을 누르면 즉시 만능 조커 ★ +1과 +50점이 지급됩니다.</p>
+        </div>
+        <div class="p-3.5 rounded-2xl bg-slate-950 border border-slate-800">
+          <div class="font-black text-amber-300">Q. LET'S, DON'T, ? 기호는 어떻게 입력하나요?</div>
+          <p class="text-slate-300 mt-1"><strong>[✍️ 문장 제작]</strong> 탭의 미리보기 아래에 무료 기호 버튼(<code>'</code>, <code>?</code>, <code>␣ 띄어쓰기</code>)이 있습니다!</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // 현재 매뉴얼 웹페이지를 오프라인 보관용 HTML 파일로 즉시 다운로드!
+    document.getElementById('btn-download-html').addEventListener('click', function () {
+      const htmlContent = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+      const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = '성문중_AR_트레저헌트_운영매뉴얼.html';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    });
+  </script>
+</body>
+</html>
