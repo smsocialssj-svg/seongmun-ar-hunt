@@ -6,6 +6,7 @@
   <title>성문중 AR 알파벳 트레저 헌트</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
   <script src="./config.js"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;700;900&display=swap');
@@ -211,6 +212,12 @@
 
       <!-- [탭 2] 조 가방 & 퀘스트 -->
       <section id="tab-bag" class="hidden absolute inset-0 bg-slate-950/94 backdrop-blur-md overflow-y-auto p-4 pb-6 space-y-4">
+        <!-- 조원 합류 QR 다시 열기 배너 (다른 조원 대신 특별실 방문 시) -->
+        <div id="bag-docking-box" class="hidden p-3.5 rounded-2xl bg-gradient-to-r from-amber-500/20 to-emerald-500/20 border-2 border-amber-400 space-y-2">
+          <div class="text-xs font-black text-amber-300">🤝 특별실 방문 완료! 최초 개시자와 만나 합류 QR을 스캔하세요</div>
+          <div id="bag-docking-list" class="flex flex-wrap gap-2"></div>
+        </div>
+
         <!-- 필수 단어 & 조커 요약 -->
         <div class="grid grid-cols-2 gap-2.5">
           <div class="p-3.5 rounded-2xl bg-slate-900 border border-amber-400/40">
@@ -422,7 +429,7 @@
   <div id="manual-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85">
     <div class="w-full max-w-sm bg-slate-900 border border-sky-400/60 rounded-3xl p-5 space-y-3">
       <div class="text-base font-black text-sky-300">⌨️ 카드 코드 직접 입력</div>
-      <p class="text-xs text-slate-300">카드 아래에 적힌 번호(예: <code class="text-amber-300">SM-01</code>) 또는 특별실 코드(예: <code class="text-emerald-300">LOC-ART</code>)를 입력하세요.</p>
+      <p class="text-xs text-slate-300">카드 번호(예: <code class="text-amber-300">SM-01</code>), 특별실 코드(예: <code class="text-emerald-300">LOC-ART</code>), 또는 조원 합류 코드(예: <code class="text-purple-300">DOCK-LOC-ART-1234</code>)를 입력하세요.</p>
       <input id="input-manual-code" type="text" placeholder="예: SM-19 또는 LOC-SCI"
         class="w-full px-3.5 py-3 rounded-xl bg-slate-800 border border-slate-600 text-white font-mono uppercase font-black">
       <div class="grid grid-cols-2 gap-2">
@@ -916,15 +923,107 @@
       });
 
       // =====================================================================
-      // 스캔된 QR 코드 파싱 & 미션 라우팅
+      // 스캔된 QR 코드 파싱 & 미션 라우팅 (+ 30초 동적 QR 조원 합류 도킹)
       // =====================================================================
+      let dockRefreshTimer = null;
+      const STORAGE_DOCKS = 'sm_ar_pending_docks';
+
+      function parseRelayEntries() {
+        const map = {};
+        (myTeam && myTeam.relayUnlocked ? myTeam.relayUnlocked : []).forEach((raw) => {
+          const str = String(raw || '');
+          if (str.startsWith('STARTER|')) {
+            const parts = str.split('|');
+            const locId = parts[1];
+            if (locId && !map[locId]) {
+              map[locId] = { locId, starterId: parts[2] || '', starterName: parts[3] || '조원' };
+            }
+          } else if (CFG.locations[str] && !map[str]) {
+            map[str] = { locId: str, starterId: '', starterName: '' };
+          }
+        });
+        return map;
+      }
+
+      function computeDockCode(teamId, locId, slot) {
+        const seed = `${teamId}|${locId}|${slot}|SEONGMUN2026`;
+        let h = 2166136261;
+        for (let i = 0; i < seed.length; i++) {
+          h ^= seed.charCodeAt(i);
+          h = Math.imul(h, 16777619);
+        }
+        return String(Math.abs(h) % 10000).padStart(4, '0');
+      }
+
+      function verifyDockCode(teamId, locId, code) {
+        const curSlot = Math.floor(Date.now() / 30000);
+        for (const offset of [0, -1, 1]) {
+          if (computeDockCode(teamId, locId, curSlot + offset) === code) return true;
+        }
+        return false;
+      }
+
+      function savePendingDock(locId) {
+        try {
+          const cur = JSON.parse(localStorage.getItem(STORAGE_DOCKS) || '{}');
+          cur[locId] = Date.now();
+          localStorage.setItem(STORAGE_DOCKS, JSON.stringify(cur));
+        } catch (_) {}
+      }
+
+      function getPendingDocks() {
+        try {
+          const cur = JSON.parse(localStorage.getItem(STORAGE_DOCKS) || '{}');
+          const now = Date.now();
+          const valid = [];
+          Object.keys(cur).forEach((locId) => {
+            if (CFG.locations[locId] && now - cur[locId] < 15 * 60 * 1000) valid.push(locId);
+          });
+          return valid;
+        } catch (_) { return []; }
+      }
+
+      function drawDynamicQrToCanvas(canvasEl, text) {
+        if (!canvasEl || !window.qrcode) return;
+        const size = canvasEl.width;
+        const ctx = canvasEl.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, size, size);
+        const qr = window.qrcode(0, 'M');
+        qr.addData(text);
+        qr.make();
+        const count = qr.getModuleCount();
+        const quiet = 2;
+        const cell = Math.floor(size / (count + quiet * 2));
+        const offset = Math.floor((size - cell * count) / 2);
+        ctx.fillStyle = '#000000';
+        for (let r = 0; r < count; r++) {
+          for (let c = 0; c < count; c++) {
+            if (qr.isDark(r, c)) ctx.fillRect(offset + c * cell, offset + r * cell, cell, cell);
+          }
+        }
+      }
+
       function handleScannedRaw(rawText) {
         if (missionOpen) return;
         if (Date.now() < trapLockUntil) {
           alert(`함정 마비 중입니다! ${Math.ceil((trapLockUntil - Date.now()) / 1000)}초 후에 다시 스캔하세요.`);
           return;
         }
-        const upper = String(rawText || '').trim().toUpperCase();
+        const rawTrim = String(rawText || '').trim();
+        const upper = rawTrim.toUpperCase();
+
+        // 0) 폰-투-폰 30초 동적 조원 합류 QR (DOCK|LOC-ART|4821|이름 또는 DOCK-LOC-ART-4821)
+        const dockPipe = rawTrim.match(/^DOCK\|(LOC-[A-Z]{3})\|(\d{4})\|?(.*)$/i);
+        const dockDash = upper.match(/^DOCK-(LOC-[A-Z]{3})-(\d{4})$/);
+        if (dockPipe || dockDash) {
+          const locId = (dockPipe ? dockPipe[1] : dockDash[1]).toUpperCase();
+          const code = dockPipe ? dockPipe[2] : dockDash[2];
+          const partnerName = (dockPipe && dockPipe[3]) ? decodeURIComponent(dockPipe[3]) : '조원';
+          scanCooldownUntil = Date.now() + 1800;
+          handleDockingQrScan(locId, code, partnerName);
+          return;
+        }
 
         // 1) 성문중 8대 특별실 체크포인트 QR (LOC-SCI, LOC-ART 등)
         const locMatch = upper.match(/LOC-[A-Z]{3}/);
@@ -935,7 +1034,7 @@
           return;
         }
 
-        // 2) 50장 그림 카드 QR (SM-01 ~ SM-50)
+        // 2) 52장 그림 카드 QR (SM-01 ~ SM-52)
         const cardMatch = upper.match(/SM-\d{2}/);
         if (cardMatch) {
           const card = CFG.cards.find((c) => c.id === cardMatch[0]);
@@ -961,17 +1060,174 @@
       }
 
       function closeMissionModal() {
+        if (dockRefreshTimer) { clearInterval(dockRefreshTimer); dockRefreshTimer = null; }
         missionOpen = false;
         $('mission-modal').classList.add('hidden');
         $('mission-body').innerHTML = '';
         scanCooldownUntil = Date.now() + 1000;
       }
 
+      // 조원 B(대리 방문자) 화면: 30초 동적 합류 QR 모달
+      function openPartnerDockingQRModal(loc, starter) {
+        savePendingDock(loc.id);
+        renderAllGameUI();
+        showMissionModal(`
+          <div class="text-center space-y-3">
+            <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-400/20 border border-amber-400 text-amber-300 text-xs font-black">
+              🤝 ${loc.name} 도착 인증 완료 · 합류 QR 발급!
+            </div>
+            <h3 class="title-font text-2xl text-white">개시자 [${starter.starterName}]님을 만나세요!</h3>
+            <p class="text-xs text-slate-300 leading-relaxed">
+              처음 [${loc.name}] 미션을 연 <strong class="text-amber-300">${starter.starterName}</strong>님과 직접 만나,<br>
+              ${starter.starterName}님의 AR 스캐너로 아래 QR을 스캔하면 <strong class="text-emerald-300">협동 보너스 +20점 &amp; AR 파밍</strong>이 시작됩니다!
+            </p>
+            <div class="inline-block bg-white p-3 rounded-2xl border-4 border-amber-400 shadow-xl">
+              <canvas id="partner-dock-qr" width="210" height="210"></canvas>
+            </div>
+            <div class="space-y-1">
+              <div class="flex items-center justify-between text-[11px] font-bold px-2">
+                <span class="text-sky-300">⏱️ 30초마다 자동 갱신 (캡처 방지)</span>
+                <span id="dock-countdown" class="font-mono text-amber-300">30s</span>
+              </div>
+              <div class="w-full h-2 rounded-full bg-slate-800 overflow-hidden">
+                <div id="dock-bar" class="h-full bg-gradient-to-r from-amber-400 to-emerald-400 transition-all duration-300" style="width:100%"></div>
+              </div>
+            </div>
+            <div class="p-2.5 rounded-xl bg-slate-950 border border-slate-700 text-[11px] text-slate-300">
+              어두워서 QR이 안 찍힐 때 수동 코드:<br>
+              <strong id="dock-manual-code" class="font-mono text-sm text-emerald-300 tracking-wider">DOCK-${loc.id}-0000</strong>
+            </div>
+            <button id="m-close" class="w-full py-2.5 rounded-2xl bg-slate-800 text-slate-200 font-bold text-xs">
+              닫기 (나중에 [조 가방]에서 다시 열 수 있어요)
+            </button>
+          </div>
+        `, 'border-amber-400');
+
+        let lastSlot = -1;
+        function refreshDockQr() {
+          const now = Date.now();
+          const slot = Math.floor(now / 30000);
+          const remSec = 30 - Math.floor((now % 30000) / 1000);
+          if ($('dock-countdown')) $('dock-countdown').textContent = `${remSec}s`;
+          if ($('dock-bar')) $('dock-bar').style.width = `${Math.round((remSec / 30) * 100)}%`;
+          if (slot !== lastSlot) {
+            lastSlot = slot;
+            const code = computeDockCode(myTeam.id, loc.id, slot);
+            const payload = `DOCK|${loc.id}|${code}|${encodeURIComponent(playerName)}`;
+            drawDynamicQrToCanvas($('partner-dock-qr'), payload);
+            if ($('dock-manual-code')) $('dock-manual-code').textContent = `DOCK-${loc.id}-${code}`;
+          }
+        }
+        refreshDockQr();
+        dockRefreshTimer = setInterval(refreshDockQr, 500);
+        $('m-close').onclick = closeMissionModal;
+      }
+
+      // 최초 개시자(A) 화면: 조원 B의 동적 합류 QR 스캔 검증
+      function handleDockingQrScan(locId, code, partnerName) {
+        const loc = CFG.locations[locId];
+        if (!loc || !myTeam) return;
+        const relayMap = parseRelayEntries();
+        const entry = relayMap[locId];
+
+        if (!entry) {
+          showMissionModal(`
+            <div class="text-center space-y-3">
+              <div class="text-4xl">❓</div>
+              <h3 class="title-font text-xl text-amber-300">아직 열리지 않은 릴레이입니다</h3>
+              <p class="text-xs text-slate-300">우리 조에 아직 [${loc.name}] 릴레이 지령이 등록되지 않았습니다.</p>
+              <button id="m-close" class="w-full py-2.5 rounded-2xl bg-slate-700 text-white text-xs font-bold">닫기</button>
+            </div>
+          `);
+          $('m-close').onclick = closeMissionModal;
+          return;
+        }
+
+        // 최초 개시자 본인 확인 (개시자 ID가 기록되어 있고 본인이 아닌 경우)
+        if (entry.starterId && entry.starterId !== playerId) {
+          playTone([220, 170], 0.14, 'sawtooth');
+          showMissionModal(`
+            <div class="text-center space-y-3">
+              <div class="text-4xl">🔒</div>
+              <h3 class="title-font text-2xl text-amber-300">최초 개시자 폰으로 스캔하세요!</h3>
+              <p class="text-xs text-slate-300 leading-relaxed">
+                [${loc.name}] 릴레이를 처음 시작한 <strong class="text-sky-300">${entry.starterName}</strong>님의 AR 스캐너로<br>
+                이 합류 QR을 스캔해야 만남 인증이 완료됩니다!
+              </p>
+              <button id="m-close" class="w-full py-3 rounded-2xl bg-sky-500 text-slate-950 font-black text-sm">확인</button>
+            </div>
+          `, 'border-amber-400');
+          $('m-close').onclick = closeMissionModal;
+          return;
+        }
+
+        // 30초 동적 토큰 유효성 검증
+        if (!verifyDockCode(myTeam.id, locId, code)) {
+          playTone([200, 140], 0.16, 'sawtooth');
+          showMissionModal(`
+            <div class="text-center space-y-3">
+              <div class="text-4xl">⏰</div>
+              <h3 class="title-font text-2xl text-rose-300">합류 QR 유효시간(30초) 만료!</h3>
+              <p class="text-xs text-slate-300 leading-relaxed">
+                캡처 방지를 위해 합류 QR은 30초마다 바뀝니다.<br>
+                조원과 직접 만나 <strong>화면에 새로 갱신된 QR</strong>을 바로 스캔해 주세요!
+              </p>
+              <button id="m-close" class="w-full py-3 rounded-2xl bg-rose-500 text-white font-black text-sm">다시 스캔하기</button>
+            </div>
+          `, 'border-rose-500');
+          $('m-close').onclick = closeMissionModal;
+          return;
+        }
+
+        // 쿨타임 체크
+        const lastAt = lastFarmTime[loc.id] || 0;
+        const coolLeft = Math.ceil((lastAt + 45000 - Date.now()) / 1000);
+        if (coolLeft > 0) {
+          showMissionModal(`
+            <div class="text-center space-y-3">
+              <div class="text-4xl">${loc.icon}</div>
+              <h3 class="title-font text-2xl text-white">${loc.name} 재충전 중</h3>
+              <p class="text-sm text-slate-300"><strong class="text-amber-300">${coolLeft}초</strong> 후에 다시 파밍할 수 있어요.</p>
+              <button id="m-close" class="w-full py-3 rounded-2xl bg-slate-700 text-white font-black text-sm">닫기</button>
+            </div>
+          `);
+          $('m-close').onclick = closeMissionModal;
+          return;
+        }
+
+        // 🤝 협동 합류 도킹 성공!
+        playTone([523, 659, 784, 1046, 1318], 0.16);
+        doVibrate([40, 30, 80]);
+        showMissionModal(`
+          <div class="text-center space-y-3.5">
+            <div class="text-5xl">🤝</div>
+            <div class="inline-block px-3 py-1 rounded-full bg-emerald-500/25 border border-emerald-400 text-emerald-300 text-xs font-black">
+              ✨ [${partnerName}]님과 협동 합류 인증 완료! (+20점 보너스)
+            </div>
+            <h3 class="title-font text-2xl text-white">${loc.icon} ${loc.missionTitle}</h3>
+            <p class="text-xs text-slate-300 leading-relaxed">
+              멋진 팀워크입니다! 지금 바로 12초 AR 터치 파밍으로<br>
+              <strong class="text-amber-300 text-base">[${loc.letter}]</strong>를 1~4개 대량 수집하세요!
+            </p>
+            <button id="m-start-farm" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-amber-400 to-emerald-400 text-slate-950 font-black text-base shadow-lg">
+              ⚡ 협동 AR 터치 파밍 시작!
+            </button>
+          </div>
+        `, 'border-emerald-400');
+
+        $('m-start-farm').onclick = () => {
+          closeMissionModal();
+          startARTouchFarmingGame(loc, 20);
+        };
+      }
+
       // ---------------------------------------------------------------------
-      // A) 성문중 8대 특별실 체크포인트 QR 처리 → AR 터치 파밍 미니게임!
+      // A) 성문중 8대 특별실 체크포인트 QR 처리 → 본인 즉시 파밍 / 조원 30초 합류 QR!
       // ---------------------------------------------------------------------
       function openLocationCheckpoint(loc) {
-        const unlocked = (myTeam.relayUnlocked || []).includes(loc.id);
+        const relayMap = parseRelayEntries();
+        const entry = relayMap[loc.id];
+        const unlocked = Boolean(entry);
         const lastAt = lastFarmTime[loc.id] || 0;
         const coolLeft = Math.ceil((lastAt + 45000 - Date.now()) / 1000);
 
@@ -986,12 +1242,19 @@
                 먼저 학교 복도에서 <strong class="text-amber-300">[${loc.letter} 릴레이 카드 (${loc.cardId})]</strong>를 찾아 스캔하면 우리 조 전체에 이동 지령이 열립니다.
               </p>
               <div class="p-3 rounded-2xl bg-slate-800/90 border border-slate-700 text-[11px] text-slate-300">
-                💡 팁: 같은 조원 중 <strong>누구든 1명만</strong> ${loc.cardId} 카드를 스캔해도 바로 여기서 AR 터치 파밍을 시작할 수 있어요!
+                💡 팁: 같은 조원이 ${loc.cardId} 카드를 열었다면, 여기서 스캔 후 개시자와 만나 합류 QR을 찍어 함께 파밍할 수 있어요!
               </div>
               <button id="m-close" class="w-full py-3 rounded-2xl bg-sky-500 text-slate-950 font-black text-sm">확인 (탐색 계속하기)</button>
             </div>
           `, 'border-amber-400/70');
           $('m-close').onclick = closeMissionModal;
+          return;
+        }
+
+        // ★ 다른 조원(B)이 대신 특별실에 도착한 경우 → 30초 동적 합류 QR 발급!
+        const isOtherTeammate = !soloPractice && teammates.length > 1 && entry.starterId && entry.starterId !== playerId;
+        if (isOtherTeammate) {
+          openPartnerDockingQRModal(loc, entry);
           return;
         }
 
@@ -1011,7 +1274,7 @@
         showMissionModal(`
           <div class="text-center space-y-3.5">
             <div class="text-5xl">${loc.icon}</div>
-            <div class="inline-block px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 text-xs font-black">✅ ${loc.name} 현장 도착 자동 인증!</div>
+            <div class="inline-block px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 text-xs font-black">✅ ${loc.name} 현장 도착 본인 인증 완료!</div>
             <h3 class="title-font text-2xl text-white">${loc.missionTitle}</h3>
             <p class="text-xs text-slate-300 leading-relaxed">
               12초 동안 카메라 화면 위로 떠오르는 <strong class="text-amber-300 text-base">[${loc.letter}]</strong> AR 버블을 최대한 많이 터치하세요!<br>
@@ -1027,11 +1290,11 @@
         $('m-close').onclick = closeMissionModal;
         $('m-start-farm').onclick = () => {
           closeMissionModal();
-          startARTouchFarmingGame(loc);
+          startARTouchFarmingGame(loc, 0);
         };
       }
 
-      function startARTouchFarmingGame(loc) {
+      function startARTouchFarmingGame(loc, coopBonusPts = 0) {
         missionOpen = true;
         const overlay = $('ar-touch-game');
         const arena = $('tg-arena');
@@ -1129,7 +1392,7 @@
             lastFarmTime[loc.id] = Date.now();
 
             const earned = score >= 15 ? 4 : score >= 10 ? 3 : score >= 5 ? 2 : 1;
-            const pts = earned * 20;
+            const pts = earned * 20 + (coopBonusPts || 0);
             playTone([523, 659, 784, 1046], 0.18);
             await sendTeamEvent('farm_counted', {
               letter: loc.letter,
@@ -1160,26 +1423,37 @@
       // B) 50장 그림 카드 미션 라우터
       // ---------------------------------------------------------------------
       function openCardMission(card) {
-        // 1) 성문중 8대 특별실 릴레이 카드
+        // 1) 성문중 8대 특별실 릴레이 카드 (최초 개시자 기록!)
         if (card.type === 'relay') {
           const loc = CFG.locations[card.locationId];
-          sendTeamEvent('register_relay', {
-            locationId: loc.id,
-            cardId: card.id,
-            locName: loc.name,
-            letter: loc.letter
-          });
+          const relayMap = parseRelayEntries();
+          const existing = relayMap[loc.id];
+          const starterName = existing && existing.starterName ? existing.starterName : playerName;
+
+          if (!existing) {
+            const safeName = playerName.replace(/\|/g, '');
+            sendTeamEvent('register_relay', {
+              locationId: `STARTER|${loc.id}|${playerId}|${safeName}`,
+              cardId: card.id,
+              locName: loc.name,
+              letter: loc.letter
+            });
+          }
+
           showMissionModal(`
             <div class="text-center space-y-3.5">
               <div class="text-5xl">${loc.icon}</div>
               <div class="inline-block px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 text-xs font-black">🏃‍♂️ 미션 안의 미션 · 성문중 릴레이 발동!</div>
               <h3 class="title-font text-2xl text-white">다빈도 자음 [${loc.letter}] 획득 지령</h3>
               <div class="p-4 rounded-2xl bg-slate-800/90 border border-emerald-400/40 text-left space-y-1.5">
-                <div class="text-xs text-emerald-300 font-black">📍 이동 목표 장소</div>
+                <div class="text-xs text-emerald-300 font-black">📍 이동 목표 장소 (개시자: ${starterName})</div>
                 <div class="text-lg font-black text-white">${loc.name} (${loc.spot})</div>
                 <p class="text-xs text-slate-300 leading-relaxed">${loc.instruction}</p>
               </div>
-              <div class="text-[11px] text-amber-200 font-bold">✨ 같은 조원 모두에게 지령이 공유되었습니다! 가장 가까운 조원이 달려가 스캔해도 됩니다!</div>
+              <div class="p-2.5 rounded-xl bg-amber-500/15 border border-amber-400/40 text-[11px] text-amber-200 font-bold leading-relaxed">
+                🤝 <strong>협동 합류 규칙:</strong> 개시자(<strong>${starterName}</strong>)가 직접 가면 바로 파밍!<br>
+                다른 조원이 대신 갔다면, 돌아와 <strong>${starterName}</strong>님 폰으로 <strong>30초 합류 QR</strong>을 스캔하면 <strong>+20점 보너스</strong>와 함께 파밍이 시작됩니다!
+              </div>
               <button id="m-close" class="w-full py-3 rounded-2xl bg-emerald-400 text-slate-950 font-black text-sm">출발하기! (스캐너로 돌아가기)</button>
             </div>
           `, 'border-emerald-400');
@@ -2462,14 +2736,44 @@
         $('hud-score').textContent = myTeam.score || 0;
 
         // 스캔 탭 상단 진행 중 릴레이 배너
-        const pendingRelays = (myTeam.relayUnlocked || []).filter((id) => !(myTeam.relayCompleted || []).includes(id));
+        const relayMap = parseRelayEntries();
+        const pendingRelays = Object.keys(relayMap).filter((id) => !(myTeam.relayCompleted || []).includes(id));
         if (pendingRelays.length > 0) {
           $('scan-relay-banner').classList.remove('hidden');
           $('scan-relay-list').textContent = pendingRelays
-            .map((id) => CFG.locations[id] ? `${CFG.locations[id].icon} ${CFG.locations[id].name}(${CFG.locations[id].letter})` : id)
+            .map((id) => {
+              const l = CFG.locations[id];
+              const st = relayMap[id];
+              return l ? `${l.icon}${l.name}(${l.letter}${st && st.starterName ? '·' + st.starterName : ''})` : id;
+            })
             .join(' · ');
         } else {
           $('scan-relay-banner').classList.add('hidden');
+        }
+
+        // 조 가방 상단: 대리 방문 합류 QR 다시 열기 배너
+        const myPendingDocks = getPendingDocks().filter((locId) => {
+          const st = relayMap[locId];
+          return st && st.starterId && st.starterId !== playerId;
+        });
+        if (myPendingDocks.length > 0) {
+          $('bag-docking-box').classList.remove('hidden');
+          $('bag-docking-list').innerHTML = myPendingDocks.map((locId) => {
+            const l = CFG.locations[locId];
+            const st = relayMap[locId];
+            return `<button data-loc="${locId}" class="reopen-dock-btn px-3 py-2 rounded-xl bg-amber-400 text-slate-950 text-xs font-black shadow">
+              🤝 ${l.icon} ${l.name} 합류 QR 열기 (${st.starterName}님용)
+            </button>`;
+          }).join('');
+          document.querySelectorAll('.reopen-dock-btn').forEach((b) => {
+            b.onclick = () => {
+              const l = CFG.locations[b.dataset.loc];
+              const st = relayMap[b.dataset.loc];
+              if (l && st) openPartnerDockingQRModal(l, st);
+            };
+          });
+        } else {
+          $('bag-docking-box').classList.add('hidden');
         }
 
         // 조 가방 탭
@@ -2481,12 +2785,13 @@
         const countedGrid = $('bag-counted-grid');
         countedGrid.innerHTML = Object.values(CFG.locations).map((loc) => {
           const cnt = (myTeam.countedLetters && myTeam.countedLetters[loc.letter]) || 0;
-          const unlocked = (myTeam.relayUnlocked || []).includes(loc.id);
+          const entry = relayMap[loc.id];
+          const unlocked = Boolean(entry);
           return `
             <div class="p-2 rounded-xl border text-center ${cnt > 0 ? 'bg-emerald-500/20 border-emerald-400' : unlocked ? 'bg-amber-500/15 border-amber-400/60' : 'bg-slate-800/70 border-slate-700 opacity-65'}">
               <div class="text-lg font-black ${cnt > 0 ? 'text-emerald-300' : 'text-slate-300'}">${loc.letter} <span class="text-xs">×${cnt}</span></div>
               <div class="text-[10px] font-bold text-slate-300 truncate">${loc.icon}${loc.name}</div>
-              <div class="text-[9px] ${unlocked ? 'text-amber-300 font-bold' : 'text-slate-500'}">${cnt > 0 ? '파밍완료' : unlocked ? '이동가능!' : '카드필요'}</div>
+              <div class="text-[9px] truncate ${unlocked ? 'text-amber-300 font-bold' : 'text-slate-500'}">${cnt > 0 ? '파밍완료' : unlocked ? (entry.starterName ? entry.starterName + ' 개시' : '이동가능!') : '카드필요'}</div>
             </div>
           `;
         }).join('');
