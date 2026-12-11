@@ -89,7 +89,7 @@
           <span>🏫</span><span>성문중학교 STEAM AR 활동</span><span>✨</span>
         </div>
         <h1 class="title-font text-3xl text-white tracking-wide">알파벳 트레저 헌트</h1>
-        <p class="text-xs text-slate-300 mt-1">학교 곳곳의 50장 AR 카드 &amp; 8대 특별실 미션을 깨고 영어 문장을 완성하세요!</p>
+        <p class="text-xs text-slate-300 mt-1">학교 곳곳의 52장 AR 카드 &amp; 7대 특별실 미션을 깨고 영어 문장을 완성하세요!</p>
       </div>
 
       <!-- 이름 입력 폼 -->
@@ -193,7 +193,7 @@
             </div>
           </div>
           <div id="scan-status-pill" class="mt-3 px-4 py-1.5 rounded-full bg-slate-950/85 border border-sky-400/40 text-xs font-bold text-sky-200 backdrop-blur-md">
-            카드 QR 또는 8대 특별실 체크포인트 QR을 비추세요
+            카드 QR 또는 7대 특별실 체크포인트 QR을 비추세요
           </div>
         </div>
 
@@ -236,17 +236,17 @@
           </div>
         </div>
 
-        <!-- 개수 소비형 다빈도 자음 8종 (성문중 8대 특별실) -->
+        <!-- 개수 소비형 다빈도 자음 7종 (성문중 7대 특별실) -->
         <div class="p-3.5 rounded-2xl bg-slate-900 border border-emerald-500/40">
           <div class="flex items-center justify-between mb-2">
-            <div class="text-xs font-black text-emerald-300">🏃‍♂️ 다빈도 자음 8종 (성문중 8대 특별실 파밍 · 개수 소비)</div>
+            <div class="text-xs font-black text-emerald-300">🏃‍♂️ 다빈도 자음 7종 (성문중 7대 특별실 파밍 · 개수 소비)</div>
           </div>
           <div id="bag-counted-grid" class="grid grid-cols-4 gap-2"></div>
         </div>
 
-        <!-- 무한 사용 알파벳 18종 -->
+        <!-- 무한 사용 알파벳 19종 -->
         <div class="p-3.5 rounded-2xl bg-slate-900 border border-sky-500/40">
-          <div class="text-xs font-black text-sky-300 mb-2">♾️ 일반 알파벳 18종 (해금 시 문장에 중복 사용 가능)</div>
+          <div class="text-xs font-black text-sky-300 mb-2">♾️ 일반 알파벳 19종 (해금 시 문장에 중복 사용 가능)</div>
           <div id="bag-unlimited-grid" class="grid grid-cols-6 gap-1.5"></div>
         </div>
 
@@ -829,7 +829,7 @@
           const tSec = Math.ceil((trapLockUntil - Date.now()) / 1000);
           $('scan-status-pill').textContent = `⚠️ 함정 마비 중! ${tSec}초 남음`;
         } else if (!missionOpen) {
-          $('scan-status-pill').textContent = '카드 QR 또는 8대 특별실 체크포인트 QR을 비추세요';
+          $('scan-status-pill').textContent = '카드 QR 또는 7대 특별실 체크포인트 QR을 비추세요';
         }
       }, 500);
 

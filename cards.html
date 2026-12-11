@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>52장 프리미엄 AR 일러스트 카드 &amp; 성문중 8대 특별실 QR (A4 4분할)</title>
+  <title>52장 프리미엄 AR 일러스트 카드 &amp; 성문중 7대 특별실 QR (A4 4분할)</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
   <script src="./config.js"></script>
@@ -131,15 +131,15 @@
   <header class="no-print sticky top-0 z-30 bg-slate-950/95 backdrop-blur border-b border-white/10 p-4">
     <div class="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-3">
       <div>
-        <h1 class="title-font text-2xl text-white">🎨 성문중 AR 일러스트 카드 52장 &amp; 8대 특별실 QR (A4 4분할)</h1>
-        <p class="text-xs text-slate-300">모든 카드와 체크포인트를 <strong>A4 1장 = 4분할(2×2)</strong>로 딱 맞게 배치해 여백 낭비가 없습니다! (52장=13장 · 체크포인트 8장=2장)</p>
+        <h1 class="title-font text-2xl text-white">🎨 성문중 AR 일러스트 카드 52장 &amp; 7대 특별실 QR (A4 4분할)</h1>
+        <p class="text-xs text-slate-300">모든 카드와 체크포인트를 <strong>A4 1장 = 4분할(2×2)</strong>로 딱 맞게 배치해 여백 낭비가 없습니다! (52장=13장 · 체크포인트 7장+안전수칙 1장=2장)</p>
       </div>
       <div class="flex flex-wrap items-center gap-2">
         <a href="./index.html" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-sky-200 text-xs font-black border border-sky-400/50">🏠 홈</a>
         <a href="./admin.html" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold border border-slate-600">🎛️ 콘솔</a>
         <button data-mode="quick" class="mode-btn px-3.5 py-2 rounded-xl bg-amber-400 text-slate-950 text-xs font-black">⚡ 시연용 퀵 세트 (A4 5장)</button>
         <button data-mode="all52" class="mode-btn px-3.5 py-2 rounded-xl bg-slate-800 text-slate-200 text-xs font-bold border border-slate-600">🃏 52장 전체 (A4 13장)</button>
-        <button data-mode="locations" class="mode-btn px-3.5 py-2 rounded-xl bg-slate-800 text-slate-200 text-xs font-bold border border-slate-600">🏫 8대 특별실 (A4 2장)</button>
+        <button data-mode="locations" class="mode-btn px-3.5 py-2 rounded-xl bg-slate-800 text-slate-200 text-xs font-bold border border-slate-600">🏫 7대 특별실 (A4 2장)</button>
         <button data-mode="sheet" class="mode-btn px-3.5 py-2 rounded-xl bg-slate-800 text-slate-200 text-xs font-bold border border-slate-600">📋 정답·배치표</button>
         <button onclick="window.print()" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-black shadow">
           🖨️ A4 4분할 인쇄 / PDF
@@ -366,9 +366,34 @@
       }
 
       function renderLocationsPages(locs, heading) {
-        const pages = chunk4(locs);
+        const items = [...locs];
+        if (items.length % 4 === 3) {
+          items.push({ isSafetyCard: true, name: '탐험 안전 수칙' });
+        }
+        const pages = chunk4(items);
         const pagesHtml = pages.map((pageLocs, pIdx) => {
           const locsHtml = pageLocs.map((loc) => {
+            if (loc.isSafetyCard) {
+              return `
+                <div class="loc-card-4up" style="border-color:#0284c7; background:#f0f9ff;">
+                  <div class="w-full flex items-center justify-between">
+                    <span class="px-2.5 py-1 rounded-full text-[11px] font-black text-white bg-sky-600">성문중 AR 탐험 가이드</span>
+                    <span class="font-mono text-xs font-black text-sky-600">SAFETY</span>
+                  </div>
+                  <div class="my-1">
+                    <div class="text-5xl mb-1">🏫</div>
+                    <div class="title-font text-3xl text-slate-900">안전 탐험 수칙</div>
+                  </div>
+                  <div class="w-full text-left space-y-2 p-3.5 rounded-2xl bg-white border-2 border-sky-200 text-xs font-bold text-slate-700 leading-relaxed">
+                    <div>1️⃣ 복도와 계단에서는 <strong>절대 뛰지 않고</strong> 안전하게 이동합니다.</div>
+                    <div>2️⃣ 어두운 곳에서는 화면 아래 <strong>[🔦 플래시]</strong> 버튼을 켜고 스캔하세요!</div>
+                    <div>3️⃣ 다른 조원이 특별실을 방문했다면, <strong>최초 개시자와 만나 30초 합류 QR</strong>을 스캔하세요!</div>
+                    <div>4️⃣ 모은 알파벳으로 <strong>조별 영어 문법 미션</strong>을 완성해 제출하면 +100점!</div>
+                  </div>
+                  <div class="text-[11px] font-black text-sky-700">성문중학교 STEAM AR 트레저 헌트</div>
+                </div>
+              `;
+            }
             const qrSrc = makeQrDataUrl(loc.id, 220);
             return `
               <div class="loc-card-4up" style="border-color:${loc.color};">
@@ -477,7 +502,7 @@
         } else if (currentMode === 'all52') {
           root.innerHTML = renderCardsPages(CFG.cards, '🃏 52장 전체 프리미엄 일러스트 카드 (SM-01 ~ SM-52)');
         } else if (currentMode === 'locations') {
-          root.innerHTML = renderLocationsPages(Object.values(CFG.locations), '🏫 성문중학교 8대 특별실 체크포인트 QR');
+          root.innerHTML = renderLocationsPages(Object.values(CFG.locations), '🏫 성문중학교 7대 특별실 체크포인트 QR (+ 안전 수칙)');
         } else {
           root.innerHTML = renderTeacherSheet();
         }

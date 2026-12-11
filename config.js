@@ -157,10 +157,10 @@ window.SEONGMUN_CONFIG = {
     };
   },
 
-  // 개수 소비형 다빈도 자음 8종 (성문중 8대 특별실 릴레이 + AR 터치 파밍!)
-  countedLetters: ['S', 'T', 'R', 'N', 'L', 'D', 'C', 'M'],
+  // 개수 소비형 다빈도 자음 7종 (성문중 7대 특별실 릴레이 + AR 터치 파밍!)
+  countedLetters: ['S', 'T', 'N', 'L', 'D', 'C', 'M'],
 
-  // 성문중학교 8대 특별실 체크포인트 (각 다빈도 자음과 1:1 매칭)
+  // 성문중학교 7대 특별실 체크포인트 (각 다빈도 자음과 1:1 매칭 · 음악실 제외)
   locations: {
     'LOC-SCI': {
       id: 'LOC-SCI',
@@ -183,17 +183,6 @@ window.SEONGMUN_CONFIG = {
       color: '#f43f5e',
       missionTitle: '미술실 AR 팔레트 터치 파밍',
       instruction: '성문중 미술실로 이동해 책상 위 [미술실 체크포인트 QR]을 스캔하세요! 인증 후 AR 터치 게임으로 T를 대량 수집합니다.'
-    },
-    'LOC-MUS': {
-      id: 'LOC-MUS',
-      name: '음악실',
-      spot: '음악실 피아노 / 입구 앞',
-      letter: 'R',
-      cardId: 'SM-18',
-      icon: '🎵',
-      color: '#a855f7',
-      missionTitle: '음악실 AR 리듬 터치 파밍',
-      instruction: '성문중 음악실로 이동해 [음악실 체크포인트 QR]을 스캔하세요! 인증 후 AR 터치 게임으로 R을 대량 수집합니다.'
     },
     'LOC-WOD': {
       id: 'LOC-WOD',
@@ -398,9 +387,11 @@ window.SEONGMUN_CONFIG = {
       hint: '💡 힌트: 앞 숫자×뒤 숫자의 결과와, 앞 숫자+뒤 숫자의 결과를 나란히 이어 붙여 보세요! (6×5와 6+5)'
     },
     {
-      id: 'SM-18', letter: 'R', type: 'relay', locationId: 'LOC-MUS', themeIcon: '🎵', themeName: '성문 릴레이', demoQuick: false,
-      title: '성문중 릴레이 미션 · 음악실',
-      desc: '음악실 앞 체크포인트 QR을 스캔하고 AR 터치 게임으로 R을 수집하세요!'
+      id: 'SM-18', letter: 'R', type: 'ar_scramble', themeIcon: '🤖', themeName: '로봇 암호', demoQuick: false,
+      title: 'AR 영단어 암호 해독',
+      desc: '흩어진 철자를 순서대로 눌러 "로봇"을 뜻하는 영단어를 완성하세요!',
+      word: 'ROBOT',
+      meaning: '로봇'
     },
     {
       id: 'SM-19', letter: 'S', type: 'relay', locationId: 'LOC-SCI', themeIcon: '🧪', themeName: '성문 릴레이', demoQuick: true,
@@ -514,7 +505,7 @@ window.SEONGMUN_CONFIG = {
     {
       id: 'SM-35', type: 'chance', rewardType: 'random_counted', themeIcon: '🎁', themeName: '행운 상자', demoQuick: true,
       title: '성문 행운 보급상자 #1',
-      desc: '특별 보너스! 다빈도 자음(S, T, R, N, L, D, C, M) 중 1개를 즉시 +1 보급받습니다!'
+      desc: '특별 보너스! 다빈도 자음(S, T, N, L, D, C, M) 중 1개를 즉시 +1 보급받습니다!'
     },
     {
       id: 'SM-36', type: 'chance', rewardType: 'random_counted', themeIcon: '💎', themeName: '행운 상자', demoQuick: false,
@@ -524,7 +515,7 @@ window.SEONGMUN_CONFIG = {
     {
       id: 'SM-37', type: 'chance', rewardType: 'hint', themeIcon: '🧭', themeName: '비밀 지도', demoQuick: false,
       title: '비밀 탐험 힌트 #1',
-      hintText: '💡 릴레이 꿀팁: 과학실(S), 미술실(T), 음악실(R), 목공실(N)에 체크포인트 QR이 숨어 있어요! 조원끼리 흩어져서 출발해 보세요!',
+      hintText: '💡 릴레이 꿀팁: 과학실(S), 미술실(T), 목공실(N)에 체크포인트 QR이 숨어 있어요! 조원끼리 흩어져서 출발해 보세요!',
       desc: '학교 릴레이 체크포인트 정보를 획득하고 보너스 점수 +20점을 얻습니다!'
     },
     {
@@ -607,7 +598,7 @@ window.SEONGMUN_CONFIG = {
     {
       id: 'SM-52', type: 'chance', rewardType: 'random_counted', themeIcon: '👑', themeName: '황금 보급', demoQuick: false,
       title: '성문 스페셜 황금 보급 #5',
-      desc: '행운의 보너스 카드! 다빈도 자음(S, T, R, N, L, D, C, M) 중 1개를 즉시 +1 보급받습니다!'
+      desc: '행운의 보너스 카드! 다빈도 자음(S, T, N, L, D, C, M) 중 1개를 즉시 +1 보급받습니다!'
     }
   ]
 };
