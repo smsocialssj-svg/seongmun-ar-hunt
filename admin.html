@@ -61,7 +61,7 @@
           📱 학생 입장 QR 크게 보기
         </button>
         <a href="./cards.html" target="_blank" class="px-3.5 py-2 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white text-xs font-black shadow">
-          🖨️ 52장 카드·7대 장소QR 인쇄
+          🖨️ 24장 카드·8대 장소QR 인쇄
         </a>
         <a href="./index.html" target="_blank" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-xs font-bold">
           🎮 새 창 미리보기
@@ -147,6 +147,17 @@
             </button>
           </div>
         </div>
+      </div>
+    </section>
+
+    <!-- 1-B) ⚔️ 실시간 조 vs 조 대결 중계판 -->
+    <section class="bg-slate-900 border-2 border-rose-500/50 rounded-3xl p-5 space-y-3">
+      <div class="flex items-center justify-between">
+        <h2 class="text-base font-black text-rose-300">⚔️ 실시간 조 vs 조 만남 대결 중계판 (5종 랜덤 맵)</h2>
+        <span id="active-battle-badge" class="px-3 py-1 rounded-full bg-slate-800 text-slate-300 text-xs font-black">진행 중 0건</span>
+      </div>
+      <div id="battles-panel" class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+        <div class="col-span-full text-slate-500 py-2">아직 진행되거나 완료된 조별 대결이 없습니다. (다른 조 배틀 QR 스캔 시 자동 중계!)</div>
       </div>
     </section>
 
@@ -263,10 +274,40 @@
       }, 500);
 
       function renderDashboard(data) {
-        const { meta, players, teamsDetail } = data;
+        const { meta, players, teamsDetail, battles } = data;
         const statusMap = { lobby: '대기실', playing: '🔥 게임 진행 중', ended: '🏁 종료됨' };
         $('adm-status-badge').textContent = statusMap[meta.status] || meta.status;
         $('adm-player-count').textContent = players.length;
+
+        // 0) 실시간 대결 중계판
+        const btList = Array.isArray(battles) ? battles : [];
+        const activeBtCnt = btList.filter((b) => b.status === 'active').length;
+        $('active-battle-badge').textContent = `진행 중 ${activeBtCnt}건`;
+        $('active-battle-badge').className = activeBtCnt > 0
+          ? 'px-3 py-1 rounded-full bg-rose-500 text-white text-xs font-black animate-pulse'
+          : 'px-3 py-1 rounded-full bg-slate-800 text-slate-300 text-xs font-black';
+        if (btList.length === 0) {
+          $('battles-panel').innerHTML = '<div class="col-span-full text-slate-500 py-2">아직 진행되거나 완료된 조별 대결이 없습니다.</div>';
+        } else {
+          $('battles-panel').innerHTML = btList.slice(0, 6).map((b) => {
+            const isLive = b.status === 'active';
+            const loot = b.loot || { joker: 0, letters: [] };
+            const lootTxt = [loot.joker ? '🃏조커★' : '', (loot.letters || []).length ? `[${loot.letters.join(',')}]` : ''].filter(Boolean).join('+');
+            return `
+              <div class="p-3.5 rounded-2xl border ${isLive ? 'bg-rose-950/40 border-rose-400' : 'bg-slate-950/70 border-slate-800'} space-y-1.5">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="font-black text-white">${b.mapName}</span>
+                  <span class="px-2 py-0.5 rounded text-[10px] font-black ${isLive ? 'bg-rose-500 text-white animate-pulse' : 'bg-emerald-500/20 text-emerald-300'}">${isLive ? '🔥 LIVE' : '✅ 종료'}</span>
+                </div>
+                <div class="font-bold text-slate-200">
+                  <span style="color:${b.teamAColor}">${b.teamAName}</span> vs <span style="color:${b.teamBColor}">${b.teamBName}</span>
+                  ${!isLive ? `<span class="text-amber-300 ml-1">(${b.avgA} vs ${b.avgB})</span>` : ''}
+                </div>
+                ${!isLive && lootTxt ? `<div class="text-[11px] text-emerald-300 font-bold">🏆 승리: ${b.winnerTeamId === b.teamA ? b.teamAName : b.teamBName} · 약탈: ${lootTxt}</div>` : `<div class="text-[11px] text-slate-400">${b.mode === 'coop' ? '🤝 양 팀 조원 전원 협동 참전 중!' : '🔥 1:1 대표 스피드 대결 중!'}</div>`}
+              </div>
+            `;
+          }).join('');
+        }
 
         // 1) 대기실/접속 학생 리스트
         const teamById = {};
@@ -375,7 +416,8 @@
           $('teams-board').innerHTML = teamsArr.map(({ tm, detail, members }, idx) => {
             const unlim = detail.unlimitedLetters || [];
             const counted = detail.countedLetters || {};
-            const countedStr = CFG.countedLetters.map((l) => `${l}:${counted[l] || 0}`).join(' ');
+            const totalConsonants = Object.values(counted).reduce((a, b) => a + Number(b || 0), 0);
+            const countedStr = Object.entries(counted).filter(([, v]) => Number(v) > 0).map(([k, v]) => `${k}:${v}`).join(' ') || '아직 없음';
             const relayDone = (detail.relayCompleted || []).length;
             const approvedCnt = (detail.submissions || []).filter((s) => s.status === 'approved').length;
 
@@ -416,21 +458,21 @@
 
                 <div class="grid grid-cols-3 gap-1.5 text-center text-[11px]">
                   <div class="p-2 rounded-xl bg-slate-950/70 border border-slate-800">
-                    <div class="text-slate-400">일반 알파벳</div>
-                    <div class="font-black text-sky-300 text-sm">${unlim.length} / 19</div>
+                    <div class="text-slate-400">모음 (∞)</div>
+                    <div class="font-black text-sky-300 text-sm">${unlim.length} / 5</div>
                   </div>
                   <div class="p-2 rounded-xl bg-slate-950/70 border border-slate-800">
-                    <div class="text-slate-400">7대 특별실</div>
-                    <div class="font-black text-emerald-300 text-sm">${relayDone} / 7</div>
+                    <div class="text-slate-400">실내 8대 장소</div>
+                    <div class="font-black text-emerald-300 text-sm">${relayDone} / 8</div>
                   </div>
                   <div class="p-2 rounded-xl bg-slate-950/70 border border-slate-800">
-                    <div class="text-slate-400">만능 조커</div>
-                    <div class="font-black text-purple-300 text-sm">★ ×${detail.jokerCount || 0}</div>
+                    <div class="text-slate-400">자음/조커</div>
+                    <div class="font-black text-purple-300 text-sm">${totalConsonants}개 · ★${detail.jokerCount || 0}</div>
                   </div>
                 </div>
 
-                <div class="text-[11px] font-mono text-emerald-200 bg-slate-950/60 px-2.5 py-1.5 rounded-xl border border-slate-800">
-                  다빈도: ${countedStr}
+                <div class="text-[11px] font-mono text-emerald-200 bg-slate-950/60 px-2.5 py-1.5 rounded-xl border border-slate-800 truncate">
+                  보유 자음: ${countedStr}
                 </div>
 
                 <div class="text-[11px] text-slate-400 truncate">
