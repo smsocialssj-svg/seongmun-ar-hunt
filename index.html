@@ -48,9 +48,10 @@
 
       <div id="lobby-join-box" class="space-y-3">
         <div>
-          <label class="block text-xs font-bold text-sky-300 mb-1.5">학년-반 이름 (예: 1-2 홍길동)</label>
-          <input id="input-player-name" type="text" maxlength="20" placeholder="예: 1-2 김성문"
+          <label class="block text-xs font-bold text-sky-300 mb-1.5">이름 입력 (학생 · 학부모 모두 이름만 입력)</label>
+          <input id="input-player-name" type="text" maxlength="20" placeholder="예: 홍길동"
             class="w-full px-4 py-3.5 rounded-2xl bg-slate-800 border border-slate-600 focus:border-sky-400 focus:outline-none text-white font-bold text-base">
+          <p class="text-[11px] text-slate-400 mt-1">※ 같은 이름이 있으면 뒤에 숫자가 자동으로 붙어요! (예: 홍길동2)</p>
         </div>
         <button id="btn-join-lobby" type="button"
           class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-sky-500 to-emerald-500 hover:from-sky-400 hover:to-emerald-400 text-slate-950 font-black text-base shadow-lg active:scale-95 transition">
@@ -456,16 +457,24 @@
 
       $('btn-join-lobby').addEventListener('click', async () => {
         const name = ($('input-player-name').value || '').trim();
-        if (!name) { alert('학년-반과 이름을 입력해 주세요!'); return; }
-        playerName = name; localStorage.setItem(STORAGE_NAME, name);
+        if (!name) { alert('이름을 입력해 주세요!'); return; }
         $('btn-join-lobby').disabled = true; $('btn-join-lobby').textContent = '접속 중...';
         try {
           const data = await apiFetch(`${API}?action=join`, { method: 'POST', headers: JSON_POST_HEADERS, body: JSON.stringify({ playerId, name }) });
           if (data && data.ok) {
+            const assignedName = (data.me && data.me.name) ? data.me.name : name;
+            playerName = assignedName;
+            localStorage.setItem(STORAGE_NAME, playerName);
+            $('input-player-name').value = playerName;
             joinedLobby = true;
             $('lobby-join-box').classList.add('hidden');
             $('lobby-wait-box').classList.remove('hidden');
-            $('wait-player-name').textContent = playerName;
+            $('wait-player-name').textContent = data.nameAdjusted ? `${playerName} (동명이인 번호 자동 부여)` : playerName;
+            if (data.nameAdjusted) {
+              $('broadcast-text').textContent = `동명이인이 있어 '${playerName}'(으)로 자동 번호가 부여되어 입장했습니다!`;
+              $('broadcast-toast').classList.remove('hidden');
+              setTimeout(() => $('broadcast-toast').classList.add('hidden'), 6000);
+            }
             pollServerState();
           } else { alert(data.error || '접속 실패'); }
         } catch (_) { alert('서버 연결 실패! 와이파이를 확인하거나 [혼자 체험 / 테스트 연구실]을 이용해 보세요.'); }
@@ -499,6 +508,11 @@
             ENG.playTone([587, 880, 1174], 0.16);
           }
 
+          if (data.me && data.me.name && data.me.name !== playerName) {
+            playerName = data.me.name;
+            localStorage.setItem(STORAGE_NAME, playerName);
+            $('wait-player-name').textContent = playerName;
+          }
           $('wait-player-count').textContent = data.playerCount || 1;
           myTeam = data.myTeam || null;
 
