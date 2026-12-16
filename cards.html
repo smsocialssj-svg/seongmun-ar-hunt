@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>시즌 2 · 16장 실내 숨김 카드 &amp; 8대 특별실 QR (A4 4분할 · 총 6장)</title>
+  <title>시즌 2 · 16장 퀴즈 카드 &amp; 8대 실내 이동 미션 QR (A4 4분할 · 총 6장)</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
   <script src="./config.js"></script>
@@ -55,15 +55,15 @@
   <header class="no-print sticky top-0 z-30 bg-slate-950/95 backdrop-blur border-b border-white/10 p-4">
     <div class="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-3">
       <div>
-        <h1 class="title-font text-2xl text-white">🎨 시즌 2 · 16장 실내 숨김 카드 &amp; 8대 특별실 QR (A4 총 6장!)</h1>
-        <p class="text-xs text-slate-300">기존 59장에서 <strong>24장(A4 딱 6장, 여백 0%)</strong>으로 절반 이상 가볍게 줄였습니다! (16장=A4 4장 · 8대 특별실=A4 2장)</p>
+        <h1 class="title-font text-2xl text-white">🎨 시즌 2 · 16장 퀴즈 카드 &amp; 8대 실내 이동 미션 QR (A4 총 6장!)</h1>
+        <p class="text-xs text-slate-300">총 <strong>24장(A4 딱 6장, 여백 0%)</strong> · 16장 퀴즈 카드(A4 4장) + 8대 실내 이동 미션 QR(A4 2장)</p>
       </div>
       <div class="flex flex-wrap items-center gap-2">
         <a href="./index.html" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-sky-200 text-xs font-black border border-sky-400/50">🏠 홈</a>
         <a href="./admin.html" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold border border-slate-600">🎛️ 콘솔</a>
         <button data-mode="all" class="mode-btn px-3.5 py-2 rounded-xl bg-amber-400 text-slate-950 text-xs font-black">🖨️ 전체 24장 (A4 6장)</button>
-        <button data-mode="cards16" class="mode-btn px-3.5 py-2 rounded-xl bg-slate-800 text-slate-200 text-xs font-bold border border-slate-600">🃏 16장 숨김 카드 (A4 4장)</button>
-        <button data-mode="locations" class="mode-btn px-3.5 py-2 rounded-xl bg-slate-800 text-slate-200 text-xs font-bold border border-slate-600">🏫 8대 특별실 QR (A4 2장)</button>
+        <button data-mode="cards16" class="mode-btn px-3.5 py-2 rounded-xl bg-slate-800 text-slate-200 text-xs font-bold border border-slate-600">🃏 16장 퀴즈 카드 (A4 4장)</button>
+        <button data-mode="locations" class="mode-btn px-3.5 py-2 rounded-xl bg-slate-800 text-slate-200 text-xs font-bold border border-slate-600">🏃‍♂️ 8대 이동 미션 QR (A4 2장)</button>
         <button data-mode="sheet" class="mode-btn px-3.5 py-2 rounded-xl bg-slate-800 text-slate-200 text-xs font-bold border border-slate-600">📋 선생님 정답·배치표</button>
         <button onclick="window.print()" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-black shadow">🖨️ A4 4분할 인쇄 / PDF</button>
       </div>
@@ -96,20 +96,20 @@
       function chunk4(arr) { const out = []; for (let i = 0; i < arr.length; i += 4) out.push(arr.slice(i, i + 4)); return out; }
 
       function getCardTheme(card) {
-        if (card.type === 'trap') return { img: './art-ox-shield.jpg', tag: 'O / X CHALLENGE', subtitle: '순발력 OX 판별 카드', accent: '#fda4af', badgeBg: 'rgba(225,29,72,0.88)', borderColor: '#fb7185' };
-        if (card.type === 'chance') return { img: './art-chance-chest.jpg', tag: 'LUCKY CHEST', subtitle: '황금 보급 상자 카드', accent: '#fcd34d', badgeBg: 'rgba(217,119,6,0.9)', borderColor: '#fbbf24' };
-        if (card.type === 'vowel_scramble') return { img: './art-english-book.jpg', tag: 'VOWEL · ENGLISH', subtitle: '숨겨진 모음 영단어 암호', accent: '#bfdbfe', badgeBg: 'rgba(29,78,216,0.88)', borderColor: '#60a5fa' };
+        if (card.type === 'trap') return { img: './art-ox-shield.jpg', tag: 'O / X QUIZ', subtitle: '상식 OX 퀴즈', accent: '#fda4af', badgeBg: 'rgba(225,29,72,0.88)', borderColor: '#fb7185' };
+        if (card.type === 'chance') return { img: './art-chance-chest.jpg', tag: 'LUCKY BONUS', subtitle: '행운 보너스 카드', accent: '#fcd34d', badgeBg: 'rgba(217,119,6,0.9)', borderColor: '#fbbf24' };
+        if (card.type === 'vowel_scramble') return { img: './art-english-book.jpg', tag: 'ENGLISH QUIZ', subtitle: '영어 단어 퀴즈', accent: '#bfdbfe', badgeBg: 'rgba(29,78,216,0.88)', borderColor: '#60a5fa' };
         const subj = String(card.subject || '');
-        if (subj.includes('수학')) return { img: './art-math-concept.jpg', tag: 'VOWEL · MATH', subtitle: '숨겨진 모음 수학 원리', accent: '#fde68a', badgeBg: 'rgba(161,98,7,0.9)', borderColor: '#fbbf24' };
-        return { img: './art-science-planet.jpg', tag: 'VOWEL · SCIENCE', subtitle: '숨겨진 모음 과학 보물', accent: '#7dd3fc', badgeBg: 'rgba(14,116,144,0.9)', borderColor: '#38bdf8' };
+        if (subj.includes('수학')) return { img: './art-math-concept.jpg', tag: 'MATH QUIZ', subtitle: '수학 퀴즈', accent: '#fde68a', badgeBg: 'rgba(161,98,7,0.9)', borderColor: '#fbbf24' };
+        return { img: './art-science-planet.jpg', tag: 'SCIENCE QUIZ', subtitle: '과학 탐구 퀴즈', accent: '#7dd3fc', badgeBg: 'rgba(14,116,144,0.9)', borderColor: '#38bdf8' };
       }
 
       function renderCardsPages(cards) {
         const pages = chunk4(cards);
         return `<section>
-          <h2 class="no-print text-lg font-black text-sky-300 mb-1">🃏 실내 숨김 카드 16장 (모음 10장 · 행운 2장 · OX함정 4장) — A4 ${pages.length}장</h2>
+          <h2 class="no-print text-lg font-black text-sky-300 mb-1">🃏 실내 숨김 퀴즈 카드 16장 (겉면은 퀴즈 제목 · 모음/보너스/함정 위장) — A4 ${pages.length}장</h2>
           ${pages.map((pageCards, pIdx) => `
-            <div class="no-print text-xs font-bold text-slate-400 mb-1.5 mt-4">📄 숨김 카드 A4 #${pIdx + 1} (${pageCards.map((c) => c.id).join(', ')})</div>
+            <div class="no-print text-xs font-bold text-slate-400 mb-1.5 mt-4">📄 퀴즈 카드 A4 #${pIdx + 1} (${pageCards.map((c) => c.id).join(', ')})</div>
             <div class="a4-page-4up">
               ${pageCards.map((card) => {
                 const th = getCardTheme(card);
@@ -125,8 +125,8 @@
                     <div class="flex-1"></div>
                     <div class="relative z-10 flex items-end justify-between gap-2.5 px-4 pb-3.5 pt-10 bg-gradient-to-t from-black/92 via-black/62 to-transparent">
                       <div class="min-w-0 pb-1">
-                        <div class="text-[10px] font-black tracking-widest uppercase" style="color:${th.accent}">SEONGMUN S2 HIDDEN CARD</div>
-                        <div class="title-font text-xl text-white leading-tight truncate">${th.subtitle}</div>
+                        <div class="text-[10px] font-black tracking-widest uppercase" style="color:${th.accent}">SEONGMUN AR QUIZ CARD</div>
+                        <div class="title-font text-2xl text-white leading-tight truncate">${th.subtitle}</div>
                         <div class="text-[11px] text-slate-200/90 mt-0.5">우측 구석 QR을 스캔하세요!</div>
                       </div>
                       <div class="shrink-0 bg-white p-1.5 rounded-xl border-2 border-white shadow-2xl" style="width:82px; height:82px;">
@@ -144,16 +144,16 @@
       function renderLocationsPages(locs) {
         const pages = chunk4(locs);
         return `<section>
-          <h2 class="no-print text-lg font-black text-emerald-300 mb-1 mt-6">🏫 실내 8대 특별실 체크포인트 QR — A4 ${pages.length}장</h2>
+          <h2 class="no-print text-lg font-black text-emerald-300 mb-1 mt-6">🏃‍♂️ 실내 8대 특별실 이동 미션 QR — A4 ${pages.length}장</h2>
           ${pages.map((pageLocs, pIdx) => `
-            <div class="no-print text-xs font-bold text-emerald-300 mb-1.5 mt-4">📄 특별실 체크포인트 A4 #${pIdx + 1} (${pageLocs.map((l) => l.name).join(', ')})</div>
+            <div class="no-print text-xs font-bold text-emerald-300 mb-1.5 mt-4">📄 이동 미션 QR A4 #${pIdx + 1} (${pageLocs.map((l) => l.name).join(', ')})</div>
             <div class="a4-page-4up">
               ${pageLocs.map((loc) => {
                 const qrSrc = makeQrDataUrl(loc.id, 220);
                 return `
                   <div class="loc-card-4up" style="border-color:${loc.color};">
                     <div class="w-full flex items-center justify-between">
-                      <span class="px-2.5 py-1 rounded-full text-[11px] font-black text-white" style="background:${loc.color}">성문중 실내 체크포인트</span>
+                      <span class="px-2.5 py-1 rounded-full text-[11px] font-black text-white" style="background:${loc.color}">🏃‍♂️ 성문중 이동 미션</span>
                       <span class="font-mono text-xs font-black text-slate-500">${loc.id}</span>
                     </div>
                     <div class="my-1">
@@ -165,7 +165,7 @@
                       <img src="${qrSrc}" alt="${loc.id}" class="w-36 h-36 object-contain block" />
                     </div>
                     <div class="w-full px-3 py-2 rounded-xl bg-slate-100 border border-slate-300 text-[11px] font-black text-slate-800 leading-snug">
-                      🎲 스캔 후 난이도(Lv.1~5) 선택!<br>10종 랜덤 미션 클리어 → 자음 1~3개 + 5% 조커★!
+                      🎲 스캔 후 룰렛으로 난이도(Lv.1~5) 랜덤 추첨!<br>10종 랜덤 미션 클리어 → 자음 1~2개 + 조커★(최대 1개)!
                     </div>
                   </div>
                 `;
@@ -177,22 +177,23 @@
 
       function renderSheet() {
         const cardRows = CFG.cards.map((c) => {
-          const rw = c.letter ? `모음 [${c.letter}] ∞ 해금` : c.type === 'chance' ? '랜덤 자음 2개 + 15% 조커★' : 'OX 방어전 함정';
-          return `<tr class="border-b border-slate-300 text-xs"><td class="py-1.5 px-2 font-mono font-black">${c.id}</td><td class="py-1.5 px-2 font-bold">${c.themeName}</td><td class="py-1.5 px-2 font-bold">${rw}</td><td class="py-1.5 px-2 w-44 border-l border-slate-300"></td></tr>`;
+          const th = getCardTheme(c);
+          const rw = c.letter ? `모음 [${c.letter}] ∞ 해금` : c.type === 'chance' ? '랜덤 자음 1~2개 + 10% 조커★(최대 1개)' : 'OX 방어전 함정';
+          return `<tr class="border-b border-slate-300 text-xs"><td class="py-1.5 px-2 font-mono font-black">${c.id}</td><td class="py-1.5 px-2 font-bold">${th.subtitle}</td><td class="py-1.5 px-2 font-bold">${rw}</td><td class="py-1.5 px-2 w-44 border-l border-slate-300"></td></tr>`;
         }).join('');
-        const locRows = Object.values(CFG.locations).map((l) => `<tr class="border-b border-slate-300 text-xs"><td class="py-1.5 px-2 font-mono font-black">${l.id}</td><td class="py-1.5 px-2 font-bold">${l.icon} ${l.name}</td><td class="py-1.5 px-2">10종 랜덤 미션 (Lv.1~5) → 랜덤 자음 + 5% ★</td><td class="py-1.5 px-2 w-44 border-l border-slate-300">${l.spot}</td></tr>`).join('');
+        const locRows = Object.values(CFG.locations).map((l) => `<tr class="border-b border-slate-300 text-xs"><td class="py-1.5 px-2 font-mono font-black">${l.id}</td><td class="py-1.5 px-2 font-bold">${l.icon} ${l.name}</td><td class="py-1.5 px-2">🎲 룰렛 Lv.1~5 랜덤 · 10종 미션 → 자음 1~2개 + 조커★(1개)</td><td class="py-1.5 px-2 w-44 border-l border-slate-300">${l.spot}</td></tr>`).join('');
 
         return `<section class="bg-white text-slate-900 rounded-2xl p-5 shadow space-y-5">
           <div>
-            <h2 class="title-font text-2xl mb-1">📋 성문중 AR 시즌 2 — 8대 실내 특별실 &amp; 16장 숨김 카드 배치표</h2>
-            <p class="text-xs text-slate-600">관리자 콘솔 PIN: <strong>1211</strong> · 8대 특별실 안에 16장 숨김 카드를 골고루 숨겨두세요 (방당 2장씩 추천!)</p>
+            <h2 class="title-font text-2xl mb-1">📋 성문중 AR 시즌 2 — 8대 이동 미션 &amp; 16장 퀴즈 카드 배치표</h2>
+            <p class="text-xs text-slate-600">관리자 콘솔 PIN: <strong>1211</strong> · 8대 특별실마다 이동 미션 QR 1장 + 퀴즈 카드 2장씩 숨겨두세요!</p>
           </div>
           <table class="w-full border-collapse border border-slate-400">
-            <thead><tr class="bg-emerald-100 text-xs font-black text-left border-b-2 border-slate-400"><th class="py-2 px-2">코드</th><th class="py-2 px-2">실내 특별실</th><th class="py-2 px-2">보상 규칙</th><th class="py-2 px-2 border-l border-slate-400">부착 위치</th></tr></thead>
+            <thead><tr class="bg-emerald-100 text-xs font-black text-left border-b-2 border-slate-400"><th class="py-2 px-2">코드</th><th class="py-2 px-2">실내 이동 미션 장소</th><th class="py-2 px-2">보상 규칙</th><th class="py-2 px-2 border-l border-slate-400">부착 위치</th></tr></thead>
             <tbody>${locRows}</tbody>
           </table>
           <table class="w-full border-collapse border border-slate-400">
-            <thead><tr class="bg-slate-200 text-xs font-black text-left border-b-2 border-slate-400"><th class="py-2 px-2">번호</th><th class="py-2 px-2">카드 종류</th><th class="py-2 px-2">보상</th><th class="py-2 px-2 border-l border-slate-400">숨긴 특별실 메모</th></tr></thead>
+            <thead><tr class="bg-slate-200 text-xs font-black text-left border-b-2 border-slate-400"><th class="py-2 px-2">번호</th><th class="py-2 px-2">카드 겉면 제목</th><th class="py-2 px-2">실제 보상 (학생 비공개)</th><th class="py-2 px-2 border-l border-slate-400">숨긴 특별실 메모</th></tr></thead>
             <tbody>${cardRows}</tbody>
           </table>
         </section>`;

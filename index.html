@@ -43,7 +43,7 @@
           <span>🏫</span><span>성문중학교 실내 AR &amp; 배틀 시즌 2</span><span>⚔️</span>
         </div>
         <h1 class="title-font text-3xl text-white tracking-wide">알파벳 트레저 헌트</h1>
-        <p class="text-xs text-slate-300 mt-1">실내 8대 특별실 10종 미션 · 숨겨진 모음 카드 · 조 vs 조 실시간 대결!</p>
+        <p class="text-xs text-slate-300 mt-1">8대 실내 이동 미션(🎲 룰렛) · 퀴즈 카드 · 조 vs 조 실시간 대결!</p>
       </div>
 
       <div id="lobby-join-box" class="space-y-3">
@@ -738,15 +738,18 @@
               <button id="m-close" class="px-2.5 py-1 rounded-lg bg-slate-800 text-xs text-slate-300">닫기</button>
             </div>
             <div class="p-3 rounded-2xl bg-slate-950 border border-emerald-500/40 space-y-2">
-              <div class="text-xs font-black text-emerald-300">1) 10종 체크포인트 미션 즉시 테스트 (난이도 선택)</div>
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-black text-emerald-300">1) 🏃‍♂️ 이동 미션 10종 테스트</span>
+                <button id="lab-roulette-btn" class="px-2.5 py-1 rounded-lg bg-amber-400 text-slate-950 text-[11px] font-black">🎲 룰렛 체험!</button>
+              </div>
               <div class="flex items-center gap-1.5 text-xs">
                 <span class="text-slate-400">난이도:</span>
                 <select id="lab-lv" class="bg-slate-800 border border-slate-600 rounded-lg px-2 py-1 text-white font-black">
                   <option value="1">Lv.1 (자음1 · 5%★)</option>
                   <option value="2">Lv.2 (자음1 · 5%★)</option>
-                  <option value="3" selected>Lv.3 (자음2 · 5%★)</option>
-                  <option value="4">Lv.4 (자음2 · 7%★)</option>
-                  <option value="5">Lv.5 (자음3 · 10%★)</option>
+                  <option value="3" selected>Lv.3 (자음1 · 6%★)</option>
+                  <option value="4">Lv.4 (자음2 · 8%★)</option>
+                  <option value="5">Lv.5 (자음2 · 10%★)</option>
                 </select>
               </div>
               <div class="grid grid-cols-2 gap-1.5">
@@ -771,6 +774,10 @@
         `, 'border-purple-400');
 
         $('m-close').onclick = closeMissionModal;
+        $('lab-roulette-btn').onclick = () => {
+          closeMissionModal();
+          openCheckpointDifficultyPicker(CFG.locations['LOC-BOOK']);
+        };
         document.querySelectorAll('.lab-cp-btn').forEach((b) => {
           b.onclick = () => {
             const lv = Number($('lab-lv').value || 3);
@@ -854,7 +861,7 @@
       }
 
       // =====================================================================
-      // 🏫 8대 특별실 체크포인트: 난이도 Lv.1~5 선택 → 10종 랜덤 미션!
+      // 🏃‍♂️ 8대 실내 이동 미션: 🎲 주사위/룰렛 랜덤 난이도 추첨 → 10종 랜덤 미션!
       // =====================================================================
       function openCheckpointDifficultyPicker(loc) {
         const lastAt = lastCheckpointTime[loc.id] || 0;
@@ -863,8 +870,8 @@
           showMissionModal(`
             <div class="text-center space-y-3">
               <div class="text-4xl">${loc.icon}</div>
-              <h3 class="title-font text-2xl text-white">${loc.name} 재충전 중</h3>
-              <p class="text-sm text-slate-300"><strong class="text-amber-300">${cool}초</strong> 후에 다시 도전하거나 다른 특별실로 이동해 보세요!</p>
+              <h3 class="title-font text-2xl text-white">${loc.name} 이동 미션 재충전 중</h3>
+              <p class="text-sm text-slate-300"><strong class="text-amber-300">${cool}초</strong> 후에 다시 도전하거나 다른 이동 미션 장소로 가보세요!</p>
               <button id="m-close" class="w-full py-3 rounded-2xl bg-slate-700 text-white font-black text-sm">확인</button>
             </div>
           `);
@@ -872,33 +879,103 @@
           return;
         }
 
+        const diceFaces = ['⚀', '⚁', '⚂', '⚃', '⚄'];
         showMissionModal(`
           <div class="text-center space-y-3">
-            <div class="text-4xl">${loc.icon}</div>
-            <div class="inline-block px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 text-xs font-black">🏫 성문중 실내 특별실 도착!</div>
-            <h3 class="title-font text-2xl text-white">${loc.name} 체크포인트</h3>
-            <p class="text-xs text-slate-300">도전할 난이도를 고르면 <strong>10종 미션 중 1개가 랜덤 출제</strong>됩니다!<br>높은 난이도일수록 자음 개수와 🃏조커 확률이 올라갑니다!</p>
-            <div class="space-y-1.5 text-left">
-              ${CFG.difficultyLevels.map((d) => `
-                <button data-lv="${d.level}" class="lv-pick-btn w-full px-3.5 py-2.5 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-slate-600 flex items-center justify-between active:scale-98">
-                  <span class="font-black text-sm" style="color:${d.color}">${d.name}</span>
-                  <span class="text-xs font-bold text-slate-200">${d.desc}</span>
-                </button>
-              `).join('')}
+            <div class="inline-block px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 text-xs font-black">🏃‍♂️ 성문중 실내 이동 미션 도착!</div>
+            <h3 class="title-font text-2xl text-white">${loc.icon} ${loc.name} 이동 미션</h3>
+            <p class="text-xs text-slate-300">주사위 룰렛을 돌려 <strong>난이도(Lv.1~Lv.5)</strong>를 랜덤 추첨합니다!<br>클리어 시 <strong>자음 1~2개</strong> + 확률로 <strong>🃏조커 ★(최대 1개)</strong>!</p>
+
+            <div class="p-4 rounded-2xl bg-slate-950 border-2 border-amber-400/60 space-y-3">
+              <div id="roulette-dice" class="text-6xl leading-none select-none transition-transform duration-150">🎲</div>
+              <div id="roulette-slots" class="grid grid-cols-5 gap-1.5">
+                ${CFG.difficultyLevels.map((d, idx) => `
+                  <div data-ridx="${idx}" class="r-slot py-2 px-1 rounded-xl bg-slate-900 border border-slate-700 transition-all duration-100">
+                    <div class="text-xs font-black" style="color:${d.color}">Lv.${d.level}</div>
+                    <div class="text-[10px] text-slate-300 font-bold mt-0.5">자음 ${d.consonantCount}</div>
+                  </div>
+                `).join('')}
+              </div>
+              <div id="roulette-result-box" class="min-h-[42px] flex items-center justify-center rounded-xl bg-slate-900/90 border border-slate-800 px-3 py-2 text-xs font-bold text-slate-300">
+                아래 버튼을 눌러 난이도 룰렛을 돌려주세요!
+              </div>
             </div>
+
+            <button id="btn-spin-roulette" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-amber-400 via-yellow-300 to-emerald-400 text-slate-950 font-black text-base shadow-xl active:scale-95 transition">
+              🎲 주사위 룰렛 돌리기!
+            </button>
+            <button id="btn-go-rolled" class="hidden w-full py-3.5 rounded-2xl bg-gradient-to-r from-emerald-400 to-sky-400 text-slate-950 font-black text-base shadow-xl active:scale-95 transition">
+              ▶ 10종 랜덤 미션 시작!
+            </button>
             <button id="m-close" class="w-full py-2 text-xs text-slate-400">닫기</button>
           </div>
-        `, 'border-emerald-400');
+        `, 'border-amber-400');
 
         $('m-close').onclick = closeMissionModal;
-        document.querySelectorAll('.lv-pick-btn').forEach((b) => {
-          b.onclick = () => {
-            const lv = Number(b.dataset.lv);
-            const randomMission = CFG.checkpointMissions[Math.floor(Math.random() * CFG.checkpointMissions.length)];
-            closeMissionModal();
-            startCheckpointWithMission(loc, lv, randomMission.id);
-          };
-        });
+        let spinning = false;
+        let rolledDiff = null;
+
+        $('btn-spin-roulette').onclick = () => {
+          if (spinning) return;
+          spinning = true;
+          $('btn-spin-roulette').disabled = true;
+          $('btn-spin-roulette').textContent = '🎲 룰렛 회전 중...';
+          $('roulette-result-box').textContent = '두구두구두구... 어떤 난이도가 나올까요?';
+
+          const finalIdx = Math.floor(Math.random() * CFG.difficultyLevels.length);
+          const totalSteps = 18 + finalIdx; // 3바퀴 이상 회전 후 정확히 finalIdx에 정지!
+          let step = 0;
+
+          function tickRoulette() {
+            if (!missionOpen) return;
+            const cur = step % 5;
+            const slots = document.querySelectorAll('.r-slot');
+            slots.forEach((el, i) => {
+              if (i === cur) {
+                el.style.borderColor = CFG.difficultyLevels[i].color;
+                el.style.background = 'rgba(251, 191, 36, 0.25)';
+                el.style.transform = 'scale(1.08)';
+              } else {
+                el.style.borderColor = '#334155';
+                el.style.background = '#0f172a';
+                el.style.transform = 'scale(1)';
+              }
+            });
+            const diceEl = $('roulette-dice');
+            if (diceEl) {
+              diceEl.textContent = diceFaces[cur];
+              diceEl.style.transform = `rotate(${(step * 45) % 360}deg) scale(${step === totalSteps ? 1.25 : 1.05})`;
+            }
+            ENG.playTone([420 + cur * 90], 0.04);
+
+            if (step < totalSteps) {
+              step += 1;
+              const progress = step / totalSteps;
+              const delay = Math.round(55 + progress * progress * 210);
+              setTimeout(tickRoulette, delay);
+            } else {
+              rolledDiff = CFG.difficultyLevels[finalIdx];
+              ENG.playTone([523, 659, 784, 1046], 0.14);
+              ENG.doVibrate([35, 25, 60]);
+              if (diceEl) diceEl.style.transform = 'rotate(0deg) scale(1.2)';
+              const resBox = $('roulette-result-box');
+              if (resBox) {
+                resBox.innerHTML = `<span class="font-black text-sm" style="color:${rolledDiff.color}">🎯 ${rolledDiff.name} 당첨!</span>&nbsp; <span class="text-white">${rolledDiff.desc}</span>`;
+              }
+              $('btn-spin-roulette').classList.add('hidden');
+              $('btn-go-rolled').classList.remove('hidden');
+              $('btn-go-rolled').textContent = `▶ ${rolledDiff.name} 랜덤 미션 시작!`;
+            }
+          }
+          tickRoulette();
+        };
+
+        $('btn-go-rolled').onclick = () => {
+          if (!rolledDiff) return;
+          const randomMission = CFG.checkpointMissions[Math.floor(Math.random() * CFG.checkpointMissions.length)];
+          closeMissionModal();
+          startCheckpointWithMission(loc, rolledDiff.level, randomMission.id);
+        };
       }
 
       function startCheckpointWithMission(loc, level, missionId) {
@@ -917,7 +994,7 @@
                 <div class="text-5xl">💦</div>
                 <h3 class="title-font text-2xl text-amber-300">아쉽습니다! 도전 실패</h3>
                 <p class="text-xs text-slate-300">${reason}</p>
-                <button id="m-retry" class="w-full py-3 rounded-2xl bg-sky-500 text-slate-950 font-black text-sm">🔄 난이도 다시 골라 재도전</button>
+                <button id="m-retry" class="w-full py-3 rounded-2xl bg-sky-500 text-slate-950 font-black text-sm">🎲 룰렛 다시 돌려 재도전</button>
                 <button id="m-close" class="w-full py-2 text-xs text-slate-400">닫기</button>
               </div>
             `, 'border-amber-400');
@@ -926,8 +1003,9 @@
           },
           onWin: async (detailText) => {
             lastCheckpointTime[loc.id] = Date.now();
-            const earnedLetters = pickRandomConsonants(diff.consonantCount);
-            const gotJoker = Math.random() < diff.jokerChance;
+            const earnedLetters = pickRandomConsonants(Math.min(2, diff.consonantCount));
+            const alreadyHasJoker = myTeam && Number(myTeam.jokerCount || 0) >= 1;
+            const gotJoker = !alreadyHasJoker && (Math.random() < diff.jokerChance);
             ENG.playTone([523, 659, 784, 1046, 1318], 0.16);
             ENG.doVibrate([40, 30, 80]);
 
@@ -939,14 +1017,14 @@
             showMissionModal(`
               <div class="text-center space-y-3.5">
                 <div class="text-5xl">${gotJoker ? '🃏' : '🎉'}</div>
-                <div class="inline-block px-3 py-1 rounded-full bg-emerald-500/25 text-emerald-300 text-xs font-black">${loc.icon} ${loc.name} ${diff.name} 클리어! (+${diff.points}점)</div>
+                <div class="inline-block px-3 py-1 rounded-full bg-emerald-500/25 text-emerald-300 text-xs font-black">${loc.icon} ${loc.name} 이동 미션 ${diff.name} 클리어! (+${diff.points}점)</div>
                 <h3 class="title-font text-2xl text-white">랜덤 자음 획득!</h3>
                 <p class="text-xs text-slate-300">${detailText}</p>
                 <div class="flex items-center justify-center gap-2 py-1">
                   ${earnedLetters.map((ch) => `<div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-emerald-400 to-sky-400 text-slate-950 flex items-center justify-center text-3xl font-black shadow-lg">${ch}</div>`).join('')}
                   ${gotJoker ? `<div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-purple-500 to-amber-400 text-slate-950 flex items-center justify-center text-3xl font-black shadow-lg animate-bounce">★</div>` : ''}
                 </div>
-                ${gotJoker ? `<div class="p-2.5 rounded-xl bg-purple-500/25 border border-purple-400 text-xs font-black text-purple-200">🎊 5% 대박 확률 당첨! 만능 조커 ★ 추가 획득!</div>` : ''}
+                ${gotJoker ? `<div class="p-2.5 rounded-xl bg-purple-500/25 border border-purple-400 text-xs font-black text-purple-200">🎊 희귀 조커 당첨! 만능 조커 ★ 1개 획득!</div>` : ''}
                 <button id="m-close" class="w-full py-3 rounded-2xl bg-emerald-400 text-slate-950 font-black text-sm">조 가방에 담고 계속 탐색</button>
               </div>
             `, gotJoker ? 'border-purple-400' : 'border-emerald-400');
@@ -960,8 +1038,9 @@
       // =====================================================================
       function openHiddenCardMission(card) {
         if (card.type === 'chance') {
-          const letters = pickRandomConsonants(2);
-          const gotJoker = Math.random() < 0.15;
+          const letters = pickRandomConsonants(Math.random() < 0.5 ? 1 : 2);
+          const alreadyHasJoker = myTeam && Number(myTeam.jokerCount || 0) >= 1;
+          const gotJoker = !alreadyHasJoker && (Math.random() < 0.10);
           ENG.playTone([587, 784, 987, 1174], 0.15);
           sendTeamEvent('mega_chance', { cardId: card.id, letters, gotJoker, points: 30 });
           showMissionModal(`

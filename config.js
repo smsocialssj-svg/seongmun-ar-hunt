@@ -154,15 +154,15 @@ window.SEONGMUN_CONFIG = {
   },
 
   // --------------------------------------------------------------------------
-  // ⭐ 난이도 5단계 설정 (체크포인트 스캔 시 학생이 직접 도전 난이도 선택!)
-  //   - 기본 조커 확률 5% (고난이도 Lv.4~5는 추가 보너스 확률!)
+  // ⭐ 난이도 5단계 설정 (이동 미션 스캔 시 🎲 주사위/룰렛으로 랜덤 결정!)
+  //   - 자음 1~2개 밸런싱 (빠른 수집 방지) + 조커 ★는 팀당 최대 1개만 지급!
   // --------------------------------------------------------------------------
   difficultyLevels: [
-    { level: 1, name: 'Lv.1 입문', color: '#38bdf8', consonantCount: 1, jokerChance: 0.05, points: 20, desc: '자음 1개 + 조커 5%' },
-    { level: 2, name: 'Lv.2 초급', color: '#34d399', consonantCount: 1, jokerChance: 0.05, points: 30, desc: '자음 1개 + 조커 5% (+30점)' },
-    { level: 3, name: 'Lv.3 중급', color: '#facc15', consonantCount: 2, jokerChance: 0.05, points: 45, desc: '자음 2개 + 조커 5%' },
-    { level: 4, name: 'Lv.4 고급', color: '#fb923c', consonantCount: 2, jokerChance: 0.07, points: 60, desc: '자음 2개 + 조커 7%' },
-    { level: 5, name: 'Lv.5 마스터', color: '#f43f5e', consonantCount: 3, jokerChance: 0.10, points: 85, desc: '자음 3개 + 조커 10%!' }
+    { level: 1, name: 'Lv.1 입문', color: '#38bdf8', consonantCount: 1, jokerChance: 0.05, points: 20, desc: '자음 1개 · 조커 5%(최대 1개)' },
+    { level: 2, name: 'Lv.2 초급', color: '#34d399', consonantCount: 1, jokerChance: 0.05, points: 30, desc: '자음 1개 · 조커 5%(최대 1개)' },
+    { level: 3, name: 'Lv.3 중급', color: '#facc15', consonantCount: 1, jokerChance: 0.06, points: 45, desc: '자음 1개 · 조커 6%(최대 1개)' },
+    { level: 4, name: 'Lv.4 고급', color: '#fb923c', consonantCount: 2, jokerChance: 0.08, points: 60, desc: '자음 2개 · 조커 8%(최대 1개)' },
+    { level: 5, name: 'Lv.5 마스터', color: '#f43f5e', consonantCount: 2, jokerChance: 0.10, points: 85, desc: '자음 2개 · 조커 10%(최대 1개)' }
   ],
 
   // --------------------------------------------------------------------------
@@ -324,14 +324,14 @@ window.SEONGMUN_CONFIG = {
     },
     // 행운 보너스 상자 (2장)
     {
-      id: 'SM-11', type: 'chance', rewardType: 'mega_box', themeIcon: '🎁', themeName: '행운 상자', demoQuick: true,
+      id: 'SM-11', type: 'chance', rewardType: 'mega_box', themeIcon: '🎁', themeName: '행운 보너스 카드', demoQuick: true,
       title: '성문 황금 보급상자 #1',
-      desc: '대박 보너스! 랜덤 자음 2개 즉시 획득 + 15% 확률로 만능 조커 ★ 출현!'
+      desc: '대박 보너스! 랜덤 자음 1~2개 즉시 획득 + 10% 확률로 만능 조커 ★ 1개 출현!'
     },
     {
-      id: 'SM-12', type: 'chance', rewardType: 'mega_box', themeIcon: '💎', themeName: '행운 상자', demoQuick: false,
+      id: 'SM-12', type: 'chance', rewardType: 'mega_box', themeIcon: '💎', themeName: '행운 보너스 카드', demoQuick: false,
       title: '성문 황금 보급상자 #2',
-      desc: '행운 상자 발견! 랜덤 자음 2개 즉시 획득 + 15% 확률로 만능 조커 ★ 출현!'
+      desc: '행운 상자 발견! 랜덤 자음 1~2개 즉시 획득 + 10% 확률로 만능 조커 ★ 1개 출현!'
     },
     // 함정 카드 (4장 — 가족게임 OX 퀴즈 포함!)
     {
