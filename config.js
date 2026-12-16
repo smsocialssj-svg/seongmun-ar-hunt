@@ -50,93 +50,131 @@ window.SEONGMUN_CONFIG = {
   ],
 
   // --------------------------------------------------------------------------
-  // 📚 2022 개정 영어과 교육과정 기반 조별 문법·문장구조 미션 10종 (중1~2)
+  // 👥 참가자 3개 그룹 (학부모 · 1·2학년 · 졸업반 — 랜덤 배정 없이 그룹별 편성!)
+  // --------------------------------------------------------------------------
+  entryGroups: [
+    { id: 'parent', name: '학부모', icon: '👨‍👩‍👧‍👦', badge: '👨‍👩‍👧‍👦 학부모', color: '#f59e0b', defaultMission: 'FIVE_VERB' },
+    { id: 'g12', name: '1·2학년', icon: '📘', badge: '📘 1·2학년', color: '#3b82f6', defaultMission: 'IF_COND' },
+    { id: 'grad', name: '졸업반', icon: '🎓', badge: '🎓 졸업반', color: '#a855f7', defaultMission: 'PRESENT_PERF' }
+  ],
+
+  getEntryGroup: function (groupId) {
+    const list = this.entryGroups || [];
+    return list.find((g) => g.id === groupId) || list[1];
+  },
+
+  // --------------------------------------------------------------------------
+  // 📚 2022 개정 영어과 교육과정 기반 중학교 2학년 수준 문장 형식 미션 12종
+  //    (관리자 콘솔에서 게임 시작 전/중 자유롭게 선택·직접 수정 가능!)
   // --------------------------------------------------------------------------
   grammarMissions: [
     {
-      code: 'SUGGEST', legacyWord: 'SCIENCE',
-      title: '권유형 (제안하기)',
-      pattern: "Let's + 동사원형 ~",
-      example: "Let's play soccer.",
-      checkRegex: /\b(LET'S|LETS|WHY\s+DON'T\s+WE|SHALL\s+WE)\b/i
+      code: 'PRESENT_PERF', legacyWord: 'SCIENCE',
+      title: '현재완료 (경험·완료)',
+      pattern: 'have / has + 과거분사(p.p.)',
+      example: 'We have won the game.',
+      checkRegex: /\b(HAVE|HAS)\s+[A-Z]{2,}\b/i
     },
     {
-      code: 'IMPERATIVE', legacyWord: 'SCHOOL',
-      title: '명령문 (지시·응원)',
-      pattern: "동사원형 ~ / Be ~ / Don't ~",
-      example: 'Be happy today.',
-      checkRegex: /^(BE|DO|DON'T|DONT|GO|OPEN|CLOSE|PLAY|STUDY|KEEP|HELP|COME|LOOK|STOP|RUN|READ|WRITE|LISTEN|EAT|DRINK|LOVE|SMILE|HAVE|TAKE|MAKE|TRY|ENJOY|SAVE|CLEAN|USE|TURN)\b/i
+      code: 'PASSIVE', legacyWord: 'SCHOOL',
+      title: '수동태 (~되다/만들어지다)',
+      pattern: 'be동사(is/are/was) + 과거분사(p.p.)',
+      example: 'This cake is made by mom.',
+      checkRegex: /\b(AM|IS|ARE|WAS|WERE)\s+[A-Z]{2,}(ED|EN|N|T|MADE|DONE|BUILT|WRITTEN|SEEN|KNOWN|USED|LOVED)\b/i
     },
     {
-      code: 'QUESTION', legacyWord: 'FRIEND',
-      title: '의문문 (질문하기)',
-      pattern: 'Do / Can / Are / Is ~ ?',
-      example: 'Can you swim?',
-      checkRegex: /^(DO|DOES|DID|CAN|ARE|IS|AM|WILL|WHAT|WHERE|WHO|WHEN|WHY|HOW)\b|\?$/i
+      code: 'REL_WHO', legacyWord: 'FRIEND',
+      title: '주격 관계대명사 (who/which/that)',
+      pattern: '명사 + who / which / that + 동사',
+      example: 'I have a friend who likes music.',
+      checkRegex: /\b(WHO|WHICH|THAT)\s+[A-Z]{2,}\b/i
     },
     {
-      code: 'NEGATIVE', legacyWord: 'DREAM',
-      title: '부정문 만들기',
-      pattern: "don't / doesn't / isn't / can't / not",
-      example: "I don't like rain.",
-      checkRegex: /\b(NOT|DON'T|DONT|DOESN'T|DOESNT|ISN'T|ISNT|AREN'T|ARENT|CAN'T|CANT|CANNOT|WON'T|WONT|NEVER)\b/i
+      code: 'IF_COND', legacyWord: 'DREAM',
+      title: '조건 부사절 (If ~한다면)',
+      pattern: 'If + 주어 + 동사, 주어 + will ~',
+      example: 'If it rains, we will stay home.',
+      checkRegex: /\bIF\s+[A-Z]+\b/i
     },
     {
-      code: 'PROGRESSIVE', legacyWord: 'PLANET',
-      title: '현재진행형 (~하는 중이다)',
-      pattern: 'am / is / are + 동사-ing',
-      example: 'We are eating lunch.',
-      checkRegex: /\b(AM|IS|ARE)\b.*\b[A-Z]+ING\b/i
+      code: 'BECAUSE_WHEN', legacyWord: 'PLANET',
+      title: '이유·시간 접속사 (because/when)',
+      pattern: '주어 + 동사 + because / when + 주어 + 동사',
+      example: 'I am happy because we are together.',
+      checkRegex: /\b(BECAUSE|WHEN|BEFORE|AFTER)\s+[A-Z]+\b/i
     },
     {
-      code: 'WILL', legacyWord: 'MUSIC',
-      title: '미래 표현 (~할 것이다)',
-      pattern: 'will + 동사원형 ~',
-      example: 'We will win today.',
-      checkRegex: /\b(WILL|GOING\s+TO)\b/i
+      code: 'TO_PURPOSE', legacyWord: 'SMART',
+      title: 'to부정사 부사적 용법 (~하기 위해)',
+      pattern: '주어 + 동사 ~ + to + 동사원형',
+      example: 'We came here to play a fun game.',
+      checkRegex: /\bTO\s+[A-Z]{2,}\b/i
     },
     {
-      code: 'MODAL', legacyWord: 'FUTURE',
-      title: '조동사 문장 (능력·충고)',
-      pattern: 'can / should / must + 동사원형',
-      example: 'You can do it.',
-      checkRegex: /\b(CAN|SHOULD|MUST|MAY)\b/i
+      code: 'IT_TO', legacyWord: 'FUTURE',
+      title: '가주어 It ~ to부정사',
+      pattern: 'It is + 형용사 + to + 동사원형',
+      example: 'It is fun to learn English.',
+      checkRegex: /\bIT\s+(IS|WAS)\b.*\bTO\s+[A-Z]{2,}\b/i
     },
     {
-      code: 'EXIST', legacyWord: 'ENERGY',
-      title: '존재문 (~가 있다)',
-      pattern: 'There is / There are ~',
-      example: 'There is a big tree.',
-      checkRegex: /\bTHERE\s+(IS|ARE)\b/i
+      code: 'GERUND', legacyWord: 'MUSIC',
+      title: '동명사 주어·목적어 (-ing)',
+      pattern: '동사-ing + is ~ / enjoy + 동사-ing',
+      example: 'Playing games is very exciting.',
+      checkRegex: /\b[A-Z]{2,}ING\b/i
+    },
+    {
+      code: 'SUPERLATIVE', legacyWord: 'ENERGY',
+      title: '최상급 문장 (가장 ~한)',
+      pattern: 'the + -est / the most + 형용사',
+      example: 'Our team is the best in school.',
+      checkRegex: /\bTHE\s+(BEST|MOST|[A-Z]+EST)\b/i
     },
     {
       code: 'COMPARE', legacyWord: 'NATURE',
-      title: '비교급 문장 (~보다 더)',
-      pattern: '비교급(-er / more) + than ~',
-      example: 'Cats are faster than dogs.',
+      title: '비교급 문장 (~보다 더 ~한)',
+      pattern: '-er / more + 형용사 + than ~',
+      example: 'Family is more important than gold.',
       checkRegex: /\bTHAN\b/i
     },
     {
-      code: 'TOINF', legacyWord: 'SMART',
-      title: 'to부정사 (~하기를 원하다/좋아하다)',
-      pattern: 'want to / like to + 동사원형',
-      example: 'I want to eat pizza.',
-      checkRegex: /\bTO\s+[A-Z]{2,}\b/i
+      code: 'FIVE_VERB', legacyWord: 'SUGGEST',
+      title: '5형식 문장 (make/want + 목적어 + 보어)',
+      pattern: 'make + 목적어 + 형용사 / want + 사람 + to 동원',
+      example: 'You make me so happy today.',
+      checkRegex: /\b(MAKE|MAKES|MADE|KEEP|KEEPS|WANT|WANTS|ASK|TELL|CALL)\s+[A-Z]+\b/i
+    },
+    {
+      code: 'AS_AS', legacyWord: 'WILL',
+      title: '원급 비교 (as ~ as)',
+      pattern: 'as + 형용사/부사 + as ~',
+      example: 'My dad is as cool as a hero.',
+      checkRegex: /\bAS\s+[A-Z]+\s+AS\b/i
     }
   ],
 
-  getGrammarMission: function (codeOrWord) {
+  getGrammarMission: function (codeOrWord, teamObj) {
     const key = String(codeOrWord || '').trim().toUpperCase();
     const list = this.grammarMissions || [];
     const found = list.find((m) => m.code === key || m.legacyWord === key);
-    if (found) return found;
-    return {
-      code: key || 'SUGGEST',
-      title: key ? `자유 문법 미션 (${key})` : '권유형 (제안하기)',
-      pattern: "Let's + 동사원형 ~",
-      example: "Let's play soccer.",
+    const base = found || {
+      code: key || 'PRESENT_PERF',
+      title: (teamObj && teamObj.requiredMeaning) ? teamObj.requiredMeaning : (key ? `맞춤 문장 형식 (${key})` : '현재완료 (경험·완료)'),
+      pattern: '자유 문장 형식',
+      example: 'We have won the game.',
       checkRegex: null
     };
+    if (teamObj && (teamObj.customPattern || teamObj.customExample || teamObj.requiredWord === 'CUSTOM' || (teamObj.requiredMeaning && teamObj.requiredMeaning !== base.title))) {
+      return {
+        code: teamObj.requiredWord || base.code,
+        title: teamObj.requiredMeaning || base.title,
+        pattern: teamObj.customPattern || base.pattern,
+        example: teamObj.customExample || base.example,
+        checkRegex: teamObj.requiredWord === 'CUSTOM' ? null : base.checkRegex
+      };
+    }
+    return base;
   },
 
   // --------------------------------------------------------------------------

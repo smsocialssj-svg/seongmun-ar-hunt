@@ -46,9 +46,26 @@
         <p class="text-xs text-slate-300 mt-1">8대 실내 이동 미션(🎲 룰렛) · 퀴즈 카드 · 조 vs 조 실시간 대결!</p>
       </div>
 
-      <div id="lobby-join-box" class="space-y-3">
+      <div id="lobby-join-box" class="space-y-3.5">
         <div>
-          <label class="block text-xs font-bold text-sky-300 mb-1.5">이름 입력 (학생 · 학부모 모두 이름만 입력)</label>
+          <label class="block text-xs font-bold text-amber-300 mb-1.5">1. 소속 그룹 선택 (필수)</label>
+          <div id="group-picker" class="grid grid-cols-3 gap-2">
+            <button type="button" data-gid="parent" class="grp-pick-btn py-3 px-2 rounded-2xl bg-slate-800 border-2 border-slate-600 text-center transition active:scale-95">
+              <div class="text-2xl">👨‍👩‍👧‍👦</div>
+              <div class="text-xs font-black text-white mt-1">학부모</div>
+            </button>
+            <button type="button" data-gid="g12" class="grp-pick-btn py-3 px-2 rounded-2xl bg-slate-800 border-2 border-slate-600 text-center transition active:scale-95">
+              <div class="text-2xl">📘</div>
+              <div class="text-xs font-black text-white mt-1">1·2학년</div>
+            </button>
+            <button type="button" data-gid="grad" class="grp-pick-btn py-3 px-2 rounded-2xl bg-slate-800 border-2 border-slate-600 text-center transition active:scale-95">
+              <div class="text-2xl">🎓</div>
+              <div class="text-xs font-black text-white mt-1">졸업반</div>
+            </button>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-sky-300 mb-1.5">2. 이름 입력 (학생 · 학부모 모두 이름만 입력)</label>
           <input id="input-player-name" type="text" maxlength="20" placeholder="예: 홍길동"
             class="w-full px-4 py-3.5 rounded-2xl bg-slate-800 border border-slate-600 focus:border-sky-400 focus:outline-none text-white font-bold text-base">
           <p class="text-[11px] text-slate-400 mt-1">※ 같은 이름이 있으면 뒤에 숫자가 자동으로 붙어요! (예: 홍길동2)</p>
@@ -68,26 +85,27 @@
       <div id="lobby-wait-box" class="hidden space-y-4 text-center">
         <div class="p-4 rounded-2xl bg-slate-800/80 border border-slate-700">
           <div class="text-xs text-slate-400">입장 완료!</div>
+          <div id="wait-player-group" class="inline-block mt-1 px-3 py-0.5 rounded-full text-xs font-black text-white"></div>
           <div id="wait-player-name" class="text-xl font-black text-sky-300 mt-0.5"></div>
           <div class="mt-2 inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 text-xs font-bold">
             <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
-            현재 접속 학생 <span id="wait-player-count">1</span>명
+            현재 접속 인원 <span id="wait-player-count">1</span>명
           </div>
         </div>
         <div id="wait-team-card" class="hidden p-4 rounded-2xl border-2 text-left">
-          <div class="text-xs font-bold opacity-80">우리 조 배정 완료!</div>
+          <div class="text-xs font-bold opacity-80">우리 조 편성 완료!</div>
           <div id="wait-team-name" class="title-font text-2xl mt-0.5"></div>
           <div class="text-xs mt-1 text-slate-200">조원: <span id="wait-teammates" class="font-bold"></span></div>
           <div class="mt-2.5 p-2.5 rounded-xl bg-slate-950/60 border border-white/15 space-y-0.5">
-            <div class="text-[11px] text-slate-300">🎯 우리 조 문법 미션</div>
+            <div class="text-[11px] text-slate-300">🎯 우리 조 문장 형식 미션</div>
             <div id="wait-required-word" class="text-base font-black text-amber-300"></div>
             <div id="wait-mission-pattern" class="text-xs font-mono text-sky-300"></div>
           </div>
         </div>
         <div class="text-sm font-bold text-amber-200 animate-pulse">
-          ⏳ 선생님이 [랜덤 조 배정] 및 [게임 시작]을 누르면 자동으로 출발합니다!
+          ⏳ 선생님이 [조 편성] 및 [게임 시작]을 누르면 자동으로 출발합니다!
         </div>
-        <button id="btn-change-name" type="button" class="text-xs text-slate-400 underline">이름 다시 입력</button>
+        <button id="btn-change-name" type="button" class="text-xs text-slate-400 underline">그룹 · 이름 다시 입력</button>
       </div>
     </div>
   </div>
@@ -394,9 +412,9 @@
         const now = Date.now();
         roomMeta = { status: 'playing', durationMinutes: 30, startedAt: now, endAt: now + 30 * 60000, resetNonce: 0, teams: [] };
         myTeam = {
-          id: 'solo_team', name: '1조 레드폭스(테스트)', color: '#ef4444',
-          requiredWord: 'SUGGEST', requiredMeaning: '권유형',
-          unlimitedLetters: ['A', 'E'], countedLetters: { L: 2, T: 2, S: 2 },
+          id: 'solo_team', name: '📘 1·2학년 팀(테스트)', color: '#3b82f6',
+          requiredWord: 'PRESENT_PERF', requiredMeaning: '현재완료 (경험·완료)',
+          unlimitedLetters: ['A', 'E'], countedLetters: { W: 2, H: 2, V: 2, N: 2 },
           jokerCount: 1, relayCompleted: [], completedCards: [], submissions: [], score: 0,
           logs: [{ time: now, text: '🧪 테스트 연구실 모드! 하단 [🧪 테스트 연구실] 버튼으로 10종 미션과 5종 배틀을 바로 체험하세요!' }]
         };
@@ -451,16 +469,41 @@
       }
 
       // =====================================================================
-      // 로비 & 실시간 동기화 (협동 배틀 긴급 자동 소집 포함!)
+      // 로비 & 실시간 동기화 (3그룹 입장 + 협동 배틀 긴급 자동 소집 포함!)
       // =====================================================================
+      const STORAGE_GROUP = 'sm_ar_player_group_v1';
+      let selectedGroupId = localStorage.getItem(STORAGE_GROUP) || '';
+      if (!['parent', 'g12', 'grad'].includes(selectedGroupId)) selectedGroupId = '';
+
+      function renderGroupPickerUI() {
+        document.querySelectorAll('.grp-pick-btn').forEach((btn) => {
+          const gid = btn.dataset.gid;
+          const grp = CFG.getEntryGroup(gid);
+          const active = gid === selectedGroupId;
+          btn.style.borderColor = active ? grp.color : '#475569';
+          btn.style.background = active ? `${grp.color}33` : '#1e293b';
+          btn.style.transform = active ? 'scale(1.03)' : 'scale(1)';
+          btn.style.boxShadow = active ? `0 0 18px ${grp.color}55` : 'none';
+        });
+      }
+      document.querySelectorAll('.grp-pick-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          selectedGroupId = btn.dataset.gid;
+          localStorage.setItem(STORAGE_GROUP, selectedGroupId);
+          renderGroupPickerUI();
+        });
+      });
+      renderGroupPickerUI();
+
       if (playerName) $('input-player-name').value = playerName;
 
       $('btn-join-lobby').addEventListener('click', async () => {
+        if (!selectedGroupId) { alert('먼저 소속 그룹(학부모 · 1·2학년 · 졸업반)을 선택해 주세요!'); return; }
         const name = ($('input-player-name').value || '').trim();
         if (!name) { alert('이름을 입력해 주세요!'); return; }
         $('btn-join-lobby').disabled = true; $('btn-join-lobby').textContent = '접속 중...';
         try {
-          const data = await apiFetch(`${API}?action=join`, { method: 'POST', headers: JSON_POST_HEADERS, body: JSON.stringify({ playerId, name }) });
+          const data = await apiFetch(`${API}?action=join`, { method: 'POST', headers: JSON_POST_HEADERS, body: JSON.stringify({ playerId, name, groupId: selectedGroupId }) });
           if (data && data.ok) {
             const assignedName = (data.me && data.me.name) ? data.me.name : name;
             playerName = assignedName;
@@ -469,6 +512,9 @@
             joinedLobby = true;
             $('lobby-join-box').classList.add('hidden');
             $('lobby-wait-box').classList.remove('hidden');
+            const grp = CFG.getEntryGroup((data.me && data.me.groupId) || selectedGroupId);
+            $('wait-player-group').textContent = grp.badge;
+            $('wait-player-group').style.background = grp.color;
             $('wait-player-name').textContent = data.nameAdjusted ? `${playerName} (동명이인 번호 자동 부여)` : playerName;
             if (data.nameAdjusted) {
               $('broadcast-text').textContent = `동명이인이 있어 '${playerName}'(으)로 자동 번호가 부여되어 입장했습니다!`;
@@ -517,7 +563,7 @@
           myTeam = data.myTeam || null;
 
           if (myTeam) {
-            const gm = CFG.getGrammarMission(myTeam.requiredWord);
+            const gm = CFG.getGrammarMission(myTeam.requiredWord, myTeam);
             $('wait-team-card').classList.remove('hidden');
             $('wait-team-card').style.borderColor = myTeam.color;
             $('wait-team-card').style.background = 'rgba(15,23,42,0.9)';
@@ -1286,7 +1332,7 @@
       // =====================================================================
       function renderAllGameUI() {
         if (!myTeam) return;
-        const gm = CFG.getGrammarMission(myTeam.requiredWord);
+        const gm = CFG.getGrammarMission(myTeam.requiredWord, myTeam);
         $('hud-team-badge').textContent = myTeam.name;
         $('hud-team-badge').style.backgroundColor = myTeam.color;
         $('hud-req-word').textContent = gm.title;
@@ -1334,7 +1380,7 @@
 
       function renderBuilderUI() {
         if (!myTeam) return;
-        const gm = CFG.getGrammarMission(myTeam.requiredWord);
+        const gm = CFG.getGrammarMission(myTeam.requiredWord, myTeam);
         $('bld-req-word').textContent = gm.title;
         $('bld-mission-pattern').textContent = gm.pattern;
         $('bld-mission-example').textContent = gm.example;
