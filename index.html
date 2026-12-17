@@ -283,6 +283,7 @@
       <div class="flex items-center gap-2">
         <div class="px-3 py-1 rounded-xl bg-amber-500/20 border border-amber-400 text-amber-300 font-black text-sm">점수 <span id="tg-score">0</span></div>
         <div class="px-3 py-1 rounded-xl bg-rose-500/25 border border-rose-400 text-rose-200 font-mono font-black text-sm"><span id="tg-time">14</span>s</div>
+        <button id="tg-exit-btn" type="button" class="px-2.5 py-1 rounded-xl bg-slate-900/85 border border-slate-600 text-slate-300 text-xs font-bold">✕</button>
       </div>
     </div>
     <div id="tg-arena" class="relative flex-1 overflow-hidden"></div>
@@ -908,7 +909,12 @@
 
       // =====================================================================
       // 🏃‍♂️ 8대 실내 이동 미션: 🎲 주사위/룰렛 랜덤 난이도 추첨 → 10종 랜덤 미션!
+      //    - 같은 QR / 연속 실행 시 동일 미션·난이도 연속 중복 방지(Anti-Repeat)
       // =====================================================================
+      const lastMissionByLoc = {};
+      const lastLevelByLoc = {};
+      let lastMissionGlobal = '';
+
       function openCheckpointDifficultyPicker(loc) {
         const lastAt = lastCheckpointTime[loc.id] || 0;
         const cool = Math.ceil((lastAt + 40000 - Date.now()) / 1000);
@@ -968,7 +974,10 @@
           $('btn-spin-roulette').textContent = '🎲 룰렛 회전 중...';
           $('roulette-result-box').textContent = '두구두구두구... 어떤 난이도가 나올까요?';
 
-          const finalIdx = Math.floor(Math.random() * CFG.difficultyLevels.length);
+          const prevLvIdx = lastLevelByLoc[loc.id];
+          const lvCandidates = CFG.difficultyLevels.map((_, i) => i).filter((i) => i !== prevLvIdx);
+          const finalIdx = lvCandidates[Math.floor(Math.random() * lvCandidates.length)];
+          lastLevelByLoc[loc.id] = finalIdx;
           const totalSteps = 18 + finalIdx; // 3바퀴 이상 회전 후 정확히 finalIdx에 정지!
           let step = 0;
 
@@ -1018,7 +1027,11 @@
 
         $('btn-go-rolled').onclick = () => {
           if (!rolledDiff) return;
-          const randomMission = CFG.checkpointMissions[Math.floor(Math.random() * CFG.checkpointMissions.length)];
+          const candidates = CFG.checkpointMissions.filter((m) => m.id !== lastMissionByLoc[loc.id] && m.id !== lastMissionGlobal);
+          const pool = candidates.length > 0 ? candidates : CFG.checkpointMissions;
+          const randomMission = pool[Math.floor(Math.random() * pool.length)];
+          lastMissionByLoc[loc.id] = randomMission.id;
+          lastMissionGlobal = randomMission.id;
           closeMissionModal();
           startCheckpointWithMission(loc, rolledDiff.level, randomMission.id);
         };

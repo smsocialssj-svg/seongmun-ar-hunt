@@ -12,11 +12,26 @@ window.SeongmunEngine = (function () {
     try { if (navigator.vibrate) navigator.vibrate(pattern); } catch (_) {}
   }
 
-  function playTone(freqs, dur = 0.11, type = 'sine') {
+  // 공용 AudioContext 1개만 재사용 (연타·룰렛·보스 레이드 시 모바일 오디오 과부하/튕김 방지!)
+  let sharedAudioCtx = null;
+  function getAudioCtx() {
     try {
       const AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC) return;
-      const ctx = new AC();
+      if (!AC) return null;
+      if (!sharedAudioCtx || sharedAudioCtx.state === 'closed') {
+        sharedAudioCtx = new AC();
+      }
+      if (sharedAudioCtx.state === 'suspended') {
+        sharedAudioCtx.resume().catch(() => {});
+      }
+      return sharedAudioCtx;
+    } catch (_) { return null; }
+  }
+
+  function playTone(freqs, dur = 0.11, type = 'sine') {
+    try {
+      const ctx = getAudioCtx();
+      if (!ctx) return;
       const now = ctx.currentTime;
       freqs.forEach((f, idx) => {
         const o = ctx.createOscillator();
@@ -29,15 +44,13 @@ window.SeongmunEngine = (function () {
         o.start(now + idx * 0.075);
         o.stop(now + idx * 0.075 + dur + 0.02);
       });
-      setTimeout(() => { try { ctx.close(); } catch (_) {} }, 900);
     } catch (_) {}
   }
 
   function playLaserSfx() {
     try {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC) return;
-      const ctx = new AC();
+      const ctx = getAudioCtx();
+      if (!ctx) return;
       const now = ctx.currentTime;
       const o = ctx.createOscillator();
       const g = ctx.createGain();
@@ -48,15 +61,13 @@ window.SeongmunEngine = (function () {
       g.gain.exponentialRampToValueAtTime(0.0001, now + 0.11);
       o.connect(g); g.connect(ctx.destination);
       o.start(now); o.stop(now + 0.12);
-      setTimeout(() => { try { ctx.close(); } catch (_) {} }, 250);
     } catch (_) {}
   }
 
   function playExplosionSfx() {
     try {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC) return;
-      const ctx = new AC();
+      const ctx = getAudioCtx();
+      if (!ctx) return;
       const now = ctx.currentTime;
       const o = ctx.createOscillator();
       const g = ctx.createGain();
@@ -67,7 +78,6 @@ window.SeongmunEngine = (function () {
       g.gain.exponentialRampToValueAtTime(0.0001, now + 0.21);
       o.connect(g); g.connect(ctx.destination);
       o.start(now); o.stop(now + 0.22);
-      setTimeout(() => { try { ctx.close(); } catch (_) {} }, 350);
     } catch (_) {}
   }
 
@@ -745,6 +755,16 @@ window.SeongmunEngine = (function () {
         if (timeLeft <= 0) finish(score >= targetScore);
       }, 1000);
 
+      const exitBtn = $('tg-exit-btn');
+      if (exitBtn) {
+        exitBtn.onclick = () => {
+          if (ended) return;
+          ended = true; clearInterval(sp); clearInterval(cd);
+          arena.innerHTML = ''; overlay.classList.add('hidden');
+          callbacks.onCancel();
+        };
+      }
+
       function finish(won) {
         if (ended) return; ended = true;
         clearInterval(sp); clearInterval(cd);
@@ -834,9 +854,17 @@ window.SeongmunEngine = (function () {
     if (missionId === 'cp_memory') {
       const seqLen = [3, 4, 4, 5, 6][lv - 1];
       const seq = Array.from({ length: seqLen }, () => Math.floor(Math.random() * 9));
-      let userIdx = 0, showing = true, activeCell = -1;
+      let userIdx = 0, showing = true, activeCell = -1, cancelled = false;
+      let playTimer = null, flashTimer = null;
+
+      function cancelMemory() {
+        cancelled = true;
+        if (playTimer) { clearInterval(playTimer); playTimer = null; }
+        if (flashTimer) { clearTimeout(flashTimer); flashTimer = null; }
+      }
 
       function renderGrid(statusMsg) {
+        if (cancelled) return;
         callbacks.showModal(`
           <div class="text-center space-y-3">
             <div class="flex items-center justify-between text-xs font-black">
@@ -854,23 +882,26 @@ window.SeongmunEngine = (function () {
             <button id="m-close" class="w-full py-2 text-xs text-slate-400">포기</button>
           </div>
         `, 'border-purple-400');
-        $('m-close').onclick = callbacks.onCancel;
+        $('m-close').onclick = () => { cancelMemory(); callbacks.onCancel(); };
         if (!showing) {
           document.querySelectorAll('.mem-cell').forEach((b) => {
             b.onclick = () => {
+              if (cancelled) return;
               const pick = Number(b.dataset.c);
               if (pick === seq[userIdx]) {
                 playTone([520 + userIdx * 90], 0.08);
                 activeCell = pick;
                 userIdx += 1;
                 if (userIdx >= seqLen) {
+                  cancelMemory();
                   callbacks.closeModal();
                   callbacks.onWin(`사이버 패턴 ${seqLen}단계 완벽 암기 성공!`);
                 } else {
                   renderGrid(`✅ 좋아요! (${userIdx}/${seqLen}) 다음 칸을 누르세요!`);
-                  setTimeout(() => { activeCell = -1; renderGrid(`순서대로 터치! (${userIdx}/${seqLen})`); }, 180);
+                  flashTimer = setTimeout(() => { if (!cancelled) { activeCell = -1; renderGrid(`순서대로 터치! (${userIdx}/${seqLen})`); } }, 180);
                 }
               } else {
+                cancelMemory();
                 playTone([180, 130], 0.16, 'sawtooth');
                 callbacks.closeModal();
                 callbacks.onFail('패턴 순서가 틀렸습니다! 다시 도전해 보세요.');
@@ -883,9 +914,10 @@ window.SeongmunEngine = (function () {
       // 시퀀스 순차 점등 재생
       let step = 0;
       renderGrid('👀 반짝이는 순서를 잘 기억하세요!');
-      const playTimer = setInterval(() => {
+      playTimer = setInterval(() => {
+        if (cancelled) { cancelMemory(); return; }
         if (step >= seqLen) {
-          clearInterval(playTimer);
+          clearInterval(playTimer); playTimer = null;
           activeCell = -1; showing = false;
           renderGrid('👆 지금 기억한 순서대로 터치하세요!');
           return;
@@ -893,7 +925,7 @@ window.SeongmunEngine = (function () {
         activeCell = seq[step];
         playTone([440 + seq[step] * 55], 0.12);
         renderGrid(`👀 패턴 재생 중... (${step + 1}/${seqLen})`);
-        setTimeout(() => { activeCell = -1; if (showing) renderGrid(`👀 패턴 재생 중... (${step}/${seqLen})`); }, 420);
+        flashTimer = setTimeout(() => { if (!cancelled && showing) { activeCell = -1; renderGrid(`👀 패턴 재생 중... (${step}/${seqLen})`); } }, 420);
         step += 1;
       }, 680);
       return;
