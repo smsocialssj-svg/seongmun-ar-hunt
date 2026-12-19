@@ -382,9 +382,10 @@
           }).join('');
         }
 
-        // 1) 대기실/접속 참가자 리스트 & 3그룹별 인원수
+        // 1) 대기실/접속 참가자 리스트 & 3그룹별 인원수 (진행자 수동 이동 드롭다운 포함!)
+        const allTeams = meta.teams || [];
         const teamById = {};
-        (meta.teams || []).forEach((t) => { teamById[t.id] = t; });
+        allTeams.forEach((t) => { teamById[t.id] = t; });
 
         const grpCounts = { parent: 0, g12: 0, grad: 0 };
         players.forEach((p) => { const g = p.groupId || 'g12'; if (grpCounts[g] !== undefined) grpCounts[g] += 1; });
@@ -392,27 +393,48 @@
         if ($('cnt-grp-g12')) $('cnt-grp-g12').textContent = `${grpCounts.g12}명`;
         if ($('cnt-grp-grad')) $('cnt-grp-grad').textContent = `${grpCounts.grad}명`;
 
-        if (players.length === 0) {
-          $('player-list').innerHTML = '<div class="text-xs text-slate-500 text-center py-6">아직 입장한 참가자가 없습니다. 상단 [학생 입장 QR]을 띄워주세요!</div>';
-        } else {
-          $('player-list').innerHTML = players.map((p) => {
-            const tm = p.teamId ? teamById[p.teamId] : null;
-            const grp = CFG.getEntryGroup(p.groupId);
-            return `
-              <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-950/70 border border-slate-800 text-xs">
-                <div class="flex items-center gap-1.5 min-w-0">
-                  <span class="px-1.5 py-0.5 rounded-md text-[10px] font-black text-white shrink-0" style="background:${grp.color}cc">${grp.badge}</span>
-                  ${tm ? `<span class="px-1.5 py-0.5 rounded-md text-[10px] font-black text-white shrink-0" style="background:${tm.color}">${tm.name}</span>` : '<span class="px-1.5 py-0.5 rounded-md bg-slate-800 text-slate-400 text-[10px] shrink-0">미편성</span>'}
-                  <span class="font-bold text-white truncate">${p.name}</span>
-                  <span class="text-[10px] text-slate-400 truncate">(${p.statusText || '대기'})</span>
+        const activeEl = document.activeElement;
+        const playerListBusy = activeEl && activeEl.tagName === 'SELECT' && $('player-list').contains(activeEl);
+        const teamsBoardBusy = activeEl && activeEl.tagName === 'SELECT' && $('teams-board').contains(activeEl);
+
+        if (!playerListBusy) {
+          if (players.length === 0) {
+            $('player-list').innerHTML = '<div class="text-xs text-slate-500 text-center py-6">아직 입장한 참가자가 없습니다. 상단 [학생 입장 QR]을 띄워주세요!</div>';
+          } else {
+            $('player-list').innerHTML = players.map((p) => {
+              const grp = CFG.getEntryGroup(p.groupId);
+              let selectorHtml = '';
+              if (allTeams.length > 0) {
+                const opts = `<option value="" ${!p.teamId ? 'selected' : ''}>미편성</option>` +
+                  allTeams.map((t) => `<option value="${t.id}" ${p.teamId === t.id ? 'selected' : ''}>${t.name}</option>`).join('');
+                selectorHtml = `<select data-pid="${p.id}" title="소속 조 이동" class="move-player-sel px-1.5 py-1 rounded-lg bg-slate-800 border border-sky-400/50 text-[11px] font-black text-sky-200 max-w-[130px] shrink-0">${opts}</select>`;
+              } else {
+                const gOpts = CFG.entryGroups.map((g) => `<option value="${g.id}" ${grp.id === g.id ? 'selected' : ''}>${g.badge}</option>`).join('');
+                selectorHtml = `<select data-pid="${p.id}" title="입장 그룹 변경" class="move-group-sel px-1.5 py-1 rounded-lg bg-slate-800 border border-amber-400/50 text-[11px] font-black text-amber-200 shrink-0">${gOpts}</select>`;
+              }
+              return `
+                <div class="flex items-center justify-between gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-950/70 border border-slate-800 text-xs">
+                  <div class="flex items-center gap-1.5 min-w-0">
+                    <span class="px-1.5 py-0.5 rounded-md text-[10px] font-black text-white shrink-0" style="background:${grp.color}cc">${grp.icon}</span>
+                    <span class="font-bold text-white truncate">${p.name}</span>
+                  </div>
+                  <div class="flex items-center gap-1 shrink-0">
+                    ${selectorHtml}
+                    <button data-pid="${p.id}" class="del-player-btn text-slate-500 hover:text-rose-400 text-xs px-1">✕</button>
+                  </div>
                 </div>
-                <button data-pid="${p.id}" class="del-player-btn text-slate-500 hover:text-rose-400 text-xs px-1.5">✕</button>
-              </div>
-            `;
-          }).join('');
-          document.querySelectorAll('.del-player-btn').forEach((b) => {
-            b.onclick = () => adminCmd('remove_player', { playerId: b.dataset.pid });
-          });
+              `;
+            }).join('');
+            $('player-list').querySelectorAll('.del-player-btn').forEach((b) => {
+              b.onclick = () => adminCmd('remove_player', { playerId: b.dataset.pid });
+            });
+            $('player-list').querySelectorAll('.move-player-sel').forEach((sel) => {
+              sel.onchange = () => { sel.blur(); adminCmd('move_player', { playerId: sel.dataset.pid, targetTeamId: sel.value }); };
+            });
+            $('player-list').querySelectorAll('.move-group-sel').forEach((sel) => {
+              sel.onchange = () => { sel.blur(); adminCmd('move_player_group', { playerId: sel.dataset.pid, groupId: sel.value }); };
+            });
+          }
         }
 
         // 2) 제출 문장 심사함
@@ -484,17 +506,18 @@
           });
         }
 
-        // 3) 조별 현황판
-        const teamsArr = (meta.teams || []).map((tm) => {
+        // 3) 조별 현황판 (조원 개별 이동 드롭다운 + 빈 조 삭제 포함!)
+        const teamsArr = allTeams.map((tm) => {
           const detail = teamsDetail[tm.id] || tm;
-          const members = players.filter((p) => p.teamId === tm.id).map((p) => p.name);
-          return { tm, detail, members };
+          const memberObjs = players.filter((p) => p.teamId === tm.id);
+          return { tm, detail, memberObjs };
         }).sort((a, b) => (b.detail.score || 0) - (a.detail.score || 0));
 
+        if (!teamsBoardBusy) {
         if (teamsArr.length === 0) {
-          $('teams-board').innerHTML = '<div class="col-span-full bg-slate-900 border border-slate-800 rounded-3xl p-8 text-center text-sm text-slate-400">아직 조가 편성되지 않았습니다. 위에서 [🎲 랜덤 조 배정]을 눌러주세요!</div>';
+          $('teams-board').innerHTML = '<div class="col-span-full bg-slate-900 border border-slate-800 rounded-3xl p-8 text-center text-sm text-slate-400">아직 조가 편성되지 않았습니다. 위에서 [👥 3그룹 조 편성] 또는 [🎲 전체 랜덤 배정]을 눌러주세요!</div>';
         } else {
-          $('teams-board').innerHTML = teamsArr.map(({ tm, detail, members }, idx) => {
+          $('teams-board').innerHTML = teamsArr.map(({ tm, detail, memberObjs }, idx) => {
             const unlim = detail.unlimitedLetters || [];
             const counted = detail.countedLetters || {};
             const totalConsonants = Object.values(counted).reduce((a, b) => a + Number(b || 0), 0);
@@ -502,20 +525,40 @@
             const relayDone = (detail.relayCompleted || []).length;
             const approvedCnt = (detail.submissions || []).filter((s) => s.status === 'approved').length;
 
+            const memberChips = memberObjs.length > 0
+              ? memberObjs.map((mp) => {
+                  const mGrp = CFG.getEntryGroup(mp.groupId);
+                  const moveOpts = allTeams.map((ot) => `<option value="${ot.id}" ${ot.id === tm.id ? 'selected' : ''}>${ot.id === tm.id ? '⇄ 이동' : '→ ' + ot.name}</option>`).join('');
+                  return `
+                    <div class="inline-flex items-center gap-1 px-2 py-1 rounded-xl bg-slate-950 border border-slate-700 text-[11px]">
+                      <span title="${mGrp.name}">${mGrp.icon}</span>
+                      <span class="font-bold text-white">${mp.name}</span>
+                      <select data-pid="${mp.id}" title="${mp.name} 조 이동" class="move-player-sel bg-slate-800 border border-slate-600 rounded-md px-1 py-0.5 text-[10px] font-bold text-sky-300">${moveOpts}</select>
+                    </div>
+                  `;
+                }).join('')
+              : `<div class="flex items-center justify-between gap-2 w-full">
+                   <span class="text-[11px] text-slate-500">배정된 조원 없음 (0명)</span>
+                   <button type="button" data-tid="${tm.id}" class="del-team-btn px-2.5 py-1 rounded-lg bg-rose-500/20 hover:bg-rose-500/35 border border-rose-400/50 text-[10px] font-black text-rose-200">🗑️ 빈 조 삭제</button>
+                 </div>`;
+
             return `
               <div class="bg-slate-900 border-2 rounded-3xl p-4 space-y-3 shadow-lg" style="border-color:${tm.color}88">
                 <div class="flex items-center justify-between gap-2">
                   <div class="flex items-center gap-2">
                     <span class="w-7 h-7 rounded-xl flex items-center justify-center text-xs font-black text-white" style="background:${tm.color}">${idx + 1}</span>
                     <div>
-                      <div class="font-black text-white text-base">${tm.name}</div>
-                      <div class="text-[11px] text-slate-400">${members.join(', ') || '조원 없음'}</div>
+                      <div class="font-black text-white text-base">${tm.name} <span class="text-xs font-bold text-sky-300">(${memberObjs.length}명)</span></div>
                     </div>
                   </div>
                   <div class="text-right">
                     <div class="text-xl font-black text-amber-300">⭐ ${detail.score || 0}</div>
                     <div class="text-[10px] text-emerald-300 font-bold">승인 문장 ${approvedCnt}건</div>
                   </div>
+                </div>
+
+                <div class="flex flex-wrap gap-1.5 p-2 rounded-2xl bg-slate-950/60 border border-slate-800">
+                  ${memberChips}
                 </div>
 
                 <div class="p-2.5 rounded-xl bg-slate-950 border border-slate-800 space-y-1.5">
@@ -565,14 +608,26 @@
             `;
           }).join('');
 
-          document.querySelectorAll('.change-grammar-sel').forEach((sel) => {
+          $('teams-board').querySelectorAll('.change-grammar-sel').forEach((sel) => {
             sel.onchange = () => {
+              sel.blur();
               if (sel.value === 'CUSTOM') return;
               const chosen = CFG.getGrammarMission(sel.value);
               adminCmd('update_team_word', { teamId: sel.dataset.tid, word: chosen.code, meaning: chosen.title, pattern: chosen.pattern, example: chosen.example });
             };
           });
-          document.querySelectorAll('.edit-custom-grammar-btn').forEach((btn) => {
+          $('teams-board').querySelectorAll('.move-player-sel').forEach((sel) => {
+            sel.onchange = () => {
+              sel.blur();
+              adminCmd('move_player', { playerId: sel.dataset.pid, targetTeamId: sel.value });
+            };
+          });
+          $('teams-board').querySelectorAll('.del-team-btn').forEach((btn) => {
+            btn.onclick = () => {
+              if (confirm('인원이 없는 빈 조를 삭제할까요?')) adminCmd('remove_team', { teamId: btn.dataset.tid });
+            };
+          });
+          $('teams-board').querySelectorAll('.edit-custom-grammar-btn').forEach((btn) => {
             btn.onclick = () => {
               const tm = (meta.teams || []).find((t) => t.id === btn.dataset.tid);
               if (!tm) return;
@@ -585,6 +640,7 @@
               $('edit-grammar-modal').classList.remove('hidden');
             };
           });
+        }
         }
       }
 
