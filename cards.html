@@ -157,9 +157,8 @@
                       <span class="font-mono text-xs font-black text-slate-500">${loc.id}</span>
                     </div>
                     <div class="my-1">
-                      <div class="text-5xl mb-1">${loc.icon}</div>
+                      <div class="text-5xl mb-1.5">${loc.icon}</div>
                       <div class="title-font text-3xl text-slate-900 leading-tight">${loc.name}</div>
-                      <div class="text-xs font-bold text-slate-600 mt-1">부착 위치: ${loc.spot}</div>
                     </div>
                     <div class="bg-white p-2.5 rounded-2xl border-[3px] border-slate-900">
                       <img src="${qrSrc}" alt="${loc.id}" class="w-36 h-36 object-contain block" />
@@ -181,15 +180,15 @@
           const rw = c.letter ? `모음 [${c.letter}] ∞ 해금` : c.type === 'chance' ? '랜덤 자음 1~2개 + 10% 조커★(최대 1개)' : 'OX 방어전 함정';
           return `<tr class="border-b border-slate-300 text-xs"><td class="py-1.5 px-2 font-mono font-black">${c.id}</td><td class="py-1.5 px-2 font-bold">${th.subtitle}</td><td class="py-1.5 px-2 font-bold">${rw}</td><td class="py-1.5 px-2 w-44 border-l border-slate-300"></td></tr>`;
         }).join('');
-        const locRows = Object.values(CFG.locations).map((l) => `<tr class="border-b border-slate-300 text-xs"><td class="py-1.5 px-2 font-mono font-black">${l.id}</td><td class="py-1.5 px-2 font-bold">${l.icon} ${l.name}</td><td class="py-1.5 px-2">🎲 룰렛 Lv.1~5 랜덤 · 10종 미션 → 자음 1~2개 + 조커★(1개)</td><td class="py-1.5 px-2 w-44 border-l border-slate-300">${l.spot}</td></tr>`).join('');
+        const locRows = Object.values(CFG.locations).map((l) => `<tr class="border-b border-slate-300 text-xs"><td class="py-1.5 px-2 font-mono font-black">${l.id}</td><td class="py-1.5 px-2 font-bold">${l.icon} ${l.name}</td><td class="py-1.5 px-2">🎲 룰렛 Lv.1~5 랜덤 · 10종 미션 → 자음 1~2개 + 조커★(1개)</td><td class="py-1.5 px-2 w-44 border-l border-slate-300"></td></tr>`).join('');
 
         return `<section class="bg-white text-slate-900 rounded-2xl p-5 shadow space-y-5">
           <div>
             <h2 class="title-font text-2xl mb-1">📋 성문중 AR 시즌 2 — 8대 이동 미션 &amp; 16장 퀴즈 카드 배치표</h2>
-            <p class="text-xs text-slate-600">관리자 콘솔 PIN: <strong>1211</strong> · 8대 특별실마다 이동 미션 QR 1장 + 퀴즈 카드 2장씩 숨겨두세요!</p>
+            <p class="text-xs text-slate-600">관리자 콘솔 PIN: <strong>1211</strong> · 8대 특별실마다 이동 미션 QR 1장 + 퀴즈 카드 2장씩 배치해 주세요!</p>
           </div>
           <table class="w-full border-collapse border border-slate-400">
-            <thead><tr class="bg-emerald-100 text-xs font-black text-left border-b-2 border-slate-400"><th class="py-2 px-2">코드</th><th class="py-2 px-2">실내 이동 미션 장소</th><th class="py-2 px-2">보상 규칙</th><th class="py-2 px-2 border-l border-slate-400">부착 위치</th></tr></thead>
+            <thead><tr class="bg-emerald-100 text-xs font-black text-left border-b-2 border-slate-400"><th class="py-2 px-2">코드</th><th class="py-2 px-2">실내 이동 미션 장소</th><th class="py-2 px-2">보상 규칙</th><th class="py-2 px-2 border-l border-slate-400">배치 메모</th></tr></thead>
             <tbody>${locRows}</tbody>
           </table>
           <table class="w-full border-collapse border border-slate-400">
