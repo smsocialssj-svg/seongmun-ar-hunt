@@ -882,7 +882,7 @@
           return;
         }
 
-        // 1) 🏫 실내 8대 특별실 이동 미션 QR (LOC-1F, LOC-3F, LOC-BOOK, LOC-GYM, LOC-SORI, LOC-COM, LOC-ART, LOC-STUDY)
+        // 1) 🏫 실내 8대 특별실 이동 미션 QR (LOC-1F, LOC-3F, LOC-BOOK, LOC-COOK, LOC-SORI, LOC-COM, LOC-ART, LOC-STUDY)
         const locMatch = upper.match(/LOC-[A-Z0-9]{2,6}/);
         if (locMatch && CFG.locations[locMatch[0]]) {
           scanCooldownUntil = Date.now() + 1800;

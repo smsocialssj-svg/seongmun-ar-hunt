@@ -4,7 +4,7 @@
  * ============================================================================
  *
  * 📌 시즌 2 핵심 구성:
- *   - 100% 실내 8대 특별실 (1학년 라운지 · 3학년 라운지 · 북카페 · 체육관 ·
+ *   - 100% 실내 8대 특별실 (1학년 라운지 · 3학년 라운지 · 북카페 · 쿡카페 ·
  *     소리스퀘어 · 컴퓨터실 · 미술실 · 스터디카페)
  *   - 특별실 체크포인트 스캔 → 난이도 Lv.1~5 선택 → 10종 랜덤 자동판정 미션
  *     → 랜덤 자음 1~3개 획득 + 5% 확률 만능 조커 ★!
@@ -184,7 +184,7 @@ window.SEONGMUN_CONFIG = {
     'LOC-1F': { id: 'LOC-1F', name: '1학년 라운지', spot: '1학년 라운지 내부', icon: '🛋️', color: '#3b82f6' },
     'LOC-3F': { id: 'LOC-3F', name: '3학년 라운지', spot: '3학년 라운지 내부', icon: '🌟', color: '#6366f1' },
     'LOC-BOOK': { id: 'LOC-BOOK', name: '북카페', spot: '북카페 책장 / 테이블', icon: '📚', color: '#10b981' },
-    'LOC-GYM': { id: 'LOC-GYM', name: '체육관', spot: '체육관 내부', icon: '🏀', color: '#f97316' },
+    'LOC-COOK': { id: 'LOC-COOK', name: '쿡카페', spot: '쿡카페 내부', icon: '🍳', color: '#f97316' },
     'LOC-SORI': { id: 'LOC-SORI', name: '소리스퀘어', spot: '소리스퀘어 내부', icon: '🎵', color: '#a855f7' },
     'LOC-COM': { id: 'LOC-COM', name: '컴퓨터실', spot: '컴퓨터실 내부 / 교탁', icon: '💻', color: '#06b6d4' },
     'LOC-ART': { id: 'LOC-ART', name: '미술실', spot: '미술실 책상 위', icon: '🎨', color: '#f43f5e' },
