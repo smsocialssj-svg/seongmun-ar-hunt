@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>게임 방법 안내 슬라이드 (5p) — 성문중 AR 알파벳 트레저 헌트</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;700;900&display=swap');
+    * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; box-sizing: border-box; }
+    body {
+      font-family: 'Noto Sans KR', sans-serif;
+      background: radial-gradient(circle at top right, #112240 0%, #070d1d 55%, #040712 100%);
+      color: #f8fafc;
+      margin: 0;
+    }
+    .title-font { font-family: 'Jua', 'Noto Sans KR', sans-serif; }
+    .slide-card { display: none; animation: fadeIn 0.25s ease-out; }
+    .slide-card.active { display: grid; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .phone-frame {
+      position: relative;
+      width: 288px;
+      max-width: 100%;
+      border-radius: 36px;
+      padding: 10px;
+      background: linear-gradient(145deg, #334155, #0f172a);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7), 0 0 0 2px rgba(255, 255, 255, 0.14);
+    }
+    .phone-notch {
+      position: absolute;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 82px;
+      height: 16px;
+      border-radius: 999px;
+      background: #020617;
+      z-index: 10;
+    }
+    .phone-screen {
+      border-radius: 26px;
+      overflow: hidden;
+      background: #020617;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+    .phone-screen img {
+      display: block;
+      width: 100%;
+      height: auto;
+      max-height: 68vh;
+      object-fit: cover;
+      object-position: top center;
+    }
+
+    @page { size: A4 landscape; margin: 8mm; }
+    @media print {
+      body { background: #070d1d !important; }
+      .no-print { display: none !important; }
+      .slide-card {
+        display: grid !important;
+        min-height: 185mm !important;
+        break-after: page;
+        page-break-after: always;
+        box-shadow: none !important;
+      }
+      .slide-card:last-child { break-after: auto; page-break-after: auto; }
+      .phone-frame { width: 230px !important; }
+      .phone-screen img { max-height: 145mm !important; }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- 상단 슬라이드 네비게이션 바 -->
+  <header class="no-print sticky top-0 z-30 bg-slate-950/90 backdrop-blur-md border-b border-white/10 px-4 py-2.5">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <a href="./admin.html" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-sky-200 text-xs font-black">
+          ← 콘솔로
+        </a>
+        <span class="title-font text-lg text-white">🎬 성문중 AR 트레저 헌트 — 참가자 게임 방법 안내</span>
+      </div>
+
+      <!-- 5페이지 바로가기 탭 -->
+      <div class="flex items-center gap-1 bg-slate-900 p-1 rounded-2xl border border-slate-700 text-xs">
+        <button type="button" data-go="0" class="tab-dot px-3 py-1.5 rounded-xl font-black transition">1. 입장</button>
+        <button type="button" data-go="1" class="tab-dot px-3 py-1.5 rounded-xl font-black transition">2. 이동미션</button>
+        <button type="button" data-go="2" class="tab-dot px-3 py-1.5 rounded-xl font-black transition">3. 퀴즈카드</button>
+        <button type="button" data-go="3" class="tab-dot px-3 py-1.5 rounded-xl font-black transition">4. 조별배틀</button>
+        <button type="button" data-go="4" class="tab-dot px-3 py-1.5 rounded-xl font-black transition">5. 문장제출</button>
+      </div>
+
+      <div class="flex items-center gap-1.5">
+        <button id="btn-fullscreen" type="button" class="px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-black">
+          ⛶ 전체 화면
+        </button>
+        <button onclick="window.print()" type="button" class="px-3 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/35 border border-emerald-400/50 text-emerald-200 text-xs font-black">
+          🖨️ 5p 인쇄/PDF
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 5페이지 슬라이드 스테이지 -->
+  <main class="flex-1 flex items-center justify-center p-4 md:p-6">
+    <div class="w-full max-w-6xl space-y-4">
+
+      <!-- =================================================================== -->
+      <!-- SLIDE 1 / 5 : QR 스캔 & 3그룹 입장 -->
+      <!-- =================================================================== -->
+      <section class="slide-card active grid-cols-1 lg:grid-cols-12 gap-6 items-center bg-slate-900/85 border-2 border-sky-400/50 rounded-[32px] p-6 md:p-9 shadow-2xl">
+        <div class="lg:col-span-5 flex flex-col items-center gap-3">
+          <div class="phone-frame" style="box-shadow: 0 24px 60px rgba(14,165,233,0.28), 0 0 0 2px rgba(56,189,248,0.5);">
+            <div class="phone-notch"></div>
+            <div class="phone-screen">
+              <img src="./guide-01.jpg" alt="1단계 입장 화면 캡처">
+            </div>
+          </div>
+          <span class="px-3 py-1 rounded-full bg-sky-500/20 border border-sky-400/40 text-sky-300 text-xs font-black">📱 실제 앱 입장 화면 캡처</span>
+        </div>
+
+        <div class="lg:col-span-7 space-y-5">
+          <div class="space-y-2">
+            <span class="inline-block px-3.5 py-1 rounded-full bg-sky-500/20 border border-sky-400/50 text-sky-300 text-sm font-black">STEP 1 / 5 · 시작 &amp; 팀 편성</span>
+            <h1 class="title-font text-3xl md:text-4xl text-white leading-tight">QR 스캔 후 <span class="text-sky-300">3그룹 선택 + 이름 입력!</span></h1>
+          </div>
+
+          <div class="space-y-3 text-sm md:text-base">
+            <div class="p-4 rounded-2xl bg-slate-950/85 border-l-4 border-amber-400 flex items-start gap-3">
+              <span class="text-2xl leading-none">①</span>
+              <div>
+                <div class="font-black text-amber-300">본인 소속 그룹을 먼저 눌러주세요!</div>
+                <p class="text-slate-200 text-sm mt-0.5"><strong>👨‍👩‍👧‍👦 학부모</strong> · <strong>📘 1·2학년</strong> · <strong>🎓 졸업반</strong> 중 선택하면 같은 그룹끼리 한 팀이 됩니다.</p>
+              </div>
+            </div>
+
+            <div class="p-4 rounded-2xl bg-slate-950/85 border-l-4 border-sky-400 flex items-start gap-3">
+              <span class="text-2xl leading-none">②</span>
+              <div>
+                <div class="font-black text-sky-300">학년·반 없이 ‘이름만’ 입력해 입장!</div>
+                <p class="text-slate-200 text-sm mt-0.5">같은 이름이 있으면 시스템이 자동으로 번호(예: <code class="text-amber-300 font-bold">홍길동2</code>)를 붙여주니 걱정 마세요!</p>
+              </div>
+            </div>
+
+            <div class="p-4 rounded-2xl bg-slate-950/85 border-l-4 border-emerald-400 flex items-start gap-3">
+              <span class="text-2xl leading-none">③</span>
+              <div>
+                <div class="font-black text-emerald-300">우리 팀 영어 문장 형식 확인 &amp; 카메라 허용!</div>
+                <p class="text-slate-200 text-sm mt-0.5">선생님이 <strong>[게임 시작]</strong>을 누르면 자동 출발! 팝업이 뜨면 <strong>카메라 권한을 꼭 ‘허용’</strong>해 주세요.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="px-4 py-3 rounded-2xl bg-sky-500/15 border border-sky-400/40 text-xs md:text-sm font-bold text-sky-200">
+            💡 앱 설치 없이 스마트폰 기본 카메라로 QR만 찍으면 바로 실행됩니다!
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- SLIDE 2 / 5 : 실내 8대 이동 미션 & 주사위 룰렛 -->
+      <!-- =================================================================== -->
+      <section class="slide-card grid-cols-1 lg:grid-cols-12 gap-6 items-center bg-slate-900/85 border-2 border-emerald-400/50 rounded-[32px] p-6 md:p-9 shadow-2xl">
+        <div class="lg:col-span-5 flex flex-col items-center gap-3">
+          <div class="phone-frame" style="box-shadow: 0 24px 60px rgba(16,185,129,0.28), 0 0 0 2px rgba(52,211,153,0.5);">
+            <div class="phone-notch"></div>
+            <div class="phone-screen">
+              <img src="./guide-02.jpg" alt="2단계 이동 미션 주사위 룰렛 화면 캡처">
+            </div>
+          </div>
+          <span class="px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-xs font-black">📱 실제 이동 미션 룰렛 화면 캡처</span>
+        </div>
+
+        <div class="lg:col-span-7 space-y-5">
+          <div class="space-y-2">
+            <span class="inline-block px-3.5 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 text-sm font-black">STEP 2 / 5 · 자음 &amp; 조커 ★ 획득</span>
+            <h1 class="title-font text-3xl md:text-4xl text-white leading-tight">실내 8대 <span class="text-emerald-300">이동 미션 &amp; 🎲 주사위 룰렛!</span></h1>
+          </div>
+
+          <div class="grid grid-cols-4 gap-2 text-center text-xs font-black">
+            <div class="p-2 rounded-xl bg-slate-950 border border-emerald-400/40 text-white">🛋️ 1학년 라운지</div>
+            <div class="p-2 rounded-xl bg-slate-950 border border-emerald-400/40 text-white">🌟 3학년 라운지</div>
+            <div class="p-2 rounded-xl bg-slate-950 border border-emerald-400/40 text-white">📚 북카페</div>
+            <div class="p-2 rounded-xl bg-slate-950 border border-orange-400/60 text-amber-200">🏀 체육관</div>
+            <div class="p-2 rounded-xl bg-slate-950 border border-emerald-400/40 text-white">🎵 소리스퀘어</div>
+            <div class="p-2 rounded-xl bg-slate-950 border border-emerald-400/40 text-white">💻 컴퓨터실</div>
+            <div class="p-2 rounded-xl bg-slate-950 border border-emerald-400/40 text-white">🎨 미술실</div>
+            <div class="p-2 rounded-xl bg-slate-950 border border-emerald-400/40 text-white">📖 스터디카페</div>
+          </div>
+
+          <div class="space-y-3 text-sm md:text-base">
+            <div class="p-4 rounded-2xl bg-slate-950/85 border-l-4 border-amber-400">
+              <div class="font-black text-amber-300">🎲 스캔하면 주사위 룰렛으로 Lv.1 ~ Lv.5 랜덤 추첨!</div>
+              <p class="text-slate-200 text-sm mt-0.5">교과 퀴즈 · IQ 수학 암호 · 터치 달리기 · 4레인 리듬 · AR 드론 슈팅 · 버블 파밍 · 플라즈마 흔들기 · 패턴 기억 · 스트룹 등 <strong>10종 미션이 랜덤 출제</strong>됩니다!</p>
+            </div>
+            <div class="p-4 rounded-2xl bg-slate-950/85 border-l-4 border-emerald-400">
+              <div class="font-black text-emerald-300">🎁 클리어 보상: 랜덤 자음 1~2개 + 희귀 조커 ★(팀당 최대 1개)</div>
+              <p class="text-slate-200 text-sm mt-0.5"><strong>Lv.1~3 → 자음 1개</strong>, <strong>Lv.4~5 → 자음 2개</strong> 지급! 높은 레벨일수록 어떤 글자로든 변신하는 <strong>만능 조커 ★</strong> 확률이 올라갑니다!</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- SLIDE 3 / 5 : 숨겨진 16장 퀴즈 카드 찾기 -->
+      <!-- =================================================================== -->
+      <section class="slide-card grid-cols-1 lg:grid-cols-12 gap-6 items-center bg-slate-900/85 border-2 border-amber-400/50 rounded-[32px] p-6 md:p-9 shadow-2xl">
+        <div class="lg:col-span-5 flex flex-col items-center gap-3">
+          <div class="phone-frame" style="box-shadow: 0 24px 60px rgba(251,191,36,0.25), 0 0 0 2px rgba(251,191,36,0.55);">
+            <div class="phone-notch"></div>
+            <div class="phone-screen">
+              <img src="./guide-03.jpg" alt="3단계 숨겨진 퀴즈 카드 화면 캡처">
+            </div>
+          </div>
+          <span class="px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-300 text-xs font-black">📱 실제 퀴즈 카드 스캔 화면 캡처</span>
+        </div>
+
+        <div class="lg:col-span-7 space-y-5">
+          <div class="space-y-2">
+            <span class="inline-block px-3.5 py-1 rounded-full bg-amber-500/20 border border-amber-400/50 text-amber-300 text-sm font-black">STEP 3 / 5 · 모음 (A·E·I·O·U) 무한 해금!</span>
+            <h1 class="title-font text-3xl md:text-4xl text-white leading-tight">특별실 안 <span class="text-amber-300">16장 숨겨진 퀴즈 카드</span> 찾기!</h1>
+          </div>
+
+          <div class="space-y-3 text-sm md:text-base">
+            <div class="p-4 rounded-2xl bg-slate-950/85 border-l-4 border-sky-400">
+              <div class="font-black text-sky-300">♾️ 모음 5종 (A, E, I, O, U) — 한 번 찾으면 무한 사용!</div>
+              <p class="text-slate-200 text-sm mt-0.5">8대 특별실 구석구석에 숨겨진 <strong>수학 퀴즈 · 영어 단어 퀴즈 · 과학 탐구 퀴즈</strong> 카드 안에 모음이 숨어 있어요! 퀴즈를 풀면 팀 전체가 <strong>무한(∞)</strong>으로 사용합니다.</p>
+            </div>
+
+            <div class="p-4 rounded-2xl bg-slate-950/85 border-l-4 border-amber-400">
+              <div class="font-black text-amber-300">🎁 행운 보너스 카드 (2장)</div>
+              <p class="text-slate-200 text-sm mt-0.5">스캔만 해도 즉시 랜덤 자음 1~2개 + 10% 확률로 만능 조커 ★가 등장하는 황금 보물 카드!</p>
+            </div>
+
+            <div class="p-4 rounded-2xl bg-slate-950/85 border-l-4 border-rose-400">
+              <div class="font-black text-rose-300">🛡️ 상식 OX 함정 카드 (4장) — 10초 안에 방어!</div>
+              <p class="text-slate-200 text-sm mt-0.5">함정에 걸려도 <strong>10초 안에 OX 퀴즈를 맞히면 즉시 탈출 + 보너스 점수!</strong> (틀리면 20초 스캔 마비!)</p>
+            </div>
+          </div>
+
+          <div class="px-4 py-3 rounded-2xl bg-amber-500/15 border border-amber-400/40 text-xs md:text-sm font-bold text-amber-200">
+            🔦 어두운 곳에서는 화면 아래 <strong>[🔦 플래시]</strong> 버튼을 켜거나, 안 찍히면 <strong>[⌨️ 코드 입력]</strong>에 카드 번호(예: SM-01)를 직접 입력하세요!
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- SLIDE 4 / 5 : 조 vs 조 깜짝 배틀 -->
+      <!-- =================================================================== -->
+      <section class="slide-card grid-cols-1 lg:grid-cols-12 gap-6 items-center bg-slate-900/85 border-2 border-rose-500/50 rounded-[32px] p-6 md:p-9 shadow-2xl">
+        <div class="lg:col-span-5 flex flex-col items-center gap-3">
+          <div class="phone-frame" style="box-shadow: 0 24px 60px rgba(244,63,94,0.3), 0 0 0 2px rgba(251,113,133,0.55);">
+            <div class="phone-notch"></div>
+            <div class="phone-screen">
+              <img src="./guide-04.jpg" alt="4단계 조 vs 조 배틀 인물 퀴즈 화면 캡처">
+            </div>
+          </div>
+          <span class="px-3 py-1 rounded-full bg-rose-500/20 border border-rose-400/40 text-rose-300 text-xs font-black">📱 실제 조 vs 조 배틀 화면 캡처</span>
+        </div>
+
+        <div class="lg:col-span-7 space-y-5">
+          <div class="space-y-2">
+            <span class="inline-block px-3.5 py-1 rounded-full bg-rose-500/20 border border-rose-400/50 text-rose-300 text-sm font-black">STEP 4 / 5 · 대역전 승부처!</span>
+            <h1 class="title-font text-3xl md:text-4xl text-white leading-tight">다른 팀을 만나면 <span class="text-rose-300">⚔️ 배틀 QR 스캔!</span></h1>
+          </div>
+
+          <div class="space-y-3 text-sm md:text-base">
+            <div class="p-4 rounded-2xl bg-slate-950/85 border-l-4 border-sky-400">
+              <div class="font-black text-sky-300">⚡ 1:1 스피드 퀴즈 배틀 3종 (자음 1개 뺏기 + 40점!)</div>
+              <p class="text-slate-200 text-sm mt-0.5"><strong>인물 사진 퀴즈 · 신조어 퀴즈 · 넌센스 퀴즈</strong> 중 랜덤 출제! 25초 안에 3문제를 더 정확하고 빠르게 맞힌 대표가 승리합니다.</p>
+            </div>
+
+            <div class="p-4 rounded-2xl bg-slate-950/85 border-l-4 border-rose-400">
+              <div class="font-black text-rose-300">🚨 조원 전원 협동 배틀 2종 (3개 뺏기 · 조커 ★ 무조건 포함 + 80점!)</div>
+              <p class="text-slate-200 text-sm mt-0.5"><strong>🏃‍♂️ 협동 터치 달리기</strong> 또는 <strong>🐉 AR 보스 드래곤 레이드</strong>가 뜨면 <strong>양 팀 조원 전원 스마트폰에 자동 팝업!</strong> 15초 합산(1인당 평균) 승리 시 <strong>상대 알파벳 3개 약탈 + 조커 ★ 보유 시 조커 1개 무조건 강탈!</strong></p>
+            </div>
+          </div>
+
+          <div class="px-4 py-3 rounded-2xl bg-rose-500/15 border border-rose-400/40 text-xs md:text-sm font-bold text-rose-200">
+            ⚔️ 화면 하단 <strong>[⚔️ 내 배틀 QR]</strong>을 상대 팀 폰으로 찍으면 즉시 시작! (같은 팀끼리는 불가, 같은 상대와는 3분 쿨다운 적용)
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- SLIDE 5 / 5 : 조 가방 & 영어 문장 완성 제출 -->
+      <!-- =================================================================== -->
+      <section class="slide-card grid-cols-1 lg:grid-cols-12 gap-6 items-center bg-slate-900/85 border-2 border-purple-400/50 rounded-[32px] p-6 md:p-9 shadow-2xl">
+        <div class="lg:col-span-5 flex flex-col items-center gap-3">
+          <div class="phone-frame" style="box-shadow: 0 24px 60px rgba(168,85,247,0.3), 0 0 0 2px rgba(192,132,252,0.55);">
+            <div class="phone-notch"></div>
+            <div class="phone-screen">
+              <img src="./guide-05.jpg" alt="5단계 영어 문장 제작 화면 캡처">
+            </div>
+          </div>
+          <span class="px-3 py-1 rounded-full bg-purple-500/20 border border-purple-400/40 text-purple-300 text-xs font-black">📱 실제 영어 문장 제작 화면 캡처</span>
+        </div>
+
+        <div class="lg:col-span-7 space-y-5">
+          <div class="space-y-2">
+            <span class="inline-block px-3.5 py-1 rounded-full bg-purple-500/20 border border-purple-400/50 text-purple-300 text-sm font-black">STEP 5 / 5 · 최종 미션 &amp; 안전 수칙</span>
+            <h1 class="title-font text-3xl md:text-4xl text-white leading-tight">모은 알파벳으로 <span class="text-purple-300">영어 문장 제출 (+100점!)</span></h1>
+          </div>
+
+          <div class="space-y-3 text-sm md:text-base">
+            <div class="p-4 rounded-2xl bg-slate-950/85 border-l-4 border-purple-400">
+              <div class="font-black text-purple-300">🎒 조 가방 실시간 공유 + 🃏 조커 ★ 변신 찬스!</div>
+              <p class="text-slate-200 text-sm mt-0.5">팀원 누구나 모은 모음(∞)·자음(×N)·조커(★)가 실시간 합쳐집니다. 부족한 철자는 <strong>[🃏 조커 ★ 쓰기]</strong>로 원하는 알파벳으로 변신!</p>
+            </div>
+
+            <div class="p-4 rounded-2xl bg-slate-950/85 border-l-4 border-emerald-400">
+              <div class="font-black text-emerald-300">✍️ [문장 제작] 탭 → 우리 팀 문장 형식 영작 제출!</div>
+              <p class="text-slate-200 text-sm mt-0.5">배정된 <strong>문장 형식(공식·예시 참고)</strong>에 맞춰 2단어 이상 영어 문장을 제출하면 선생님이 실시간 심사 후 <strong>+100점!</strong> *(통과 후 추가 문장으로 보너스 점수 가능!)*</p>
+            </div>
+
+            <div class="p-4 rounded-2xl bg-amber-500/15 border-2 border-amber-400/60">
+              <div class="font-black text-amber-300 text-base">🦺 안전 수칙 — 실내에서는 절대 뛰지 마세요!</div>
+              <p class="text-slate-100 text-sm mt-0.5">스마트폰을 보며 걷다 부딪히지 않도록 주의하고, 종료 3분 전 안내가 뜨면 교실로 천천히 복귀해 주세요!</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 하단 이전/다음 슬라이드 컨트롤 바 -->
+      <div class="no-print flex items-center justify-between px-2 pt-1">
+        <button id="btn-prev" type="button" class="px-5 py-3 rounded-2xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-white text-sm font-black shadow-lg active:scale-95 disabled:opacity-35">
+          ◀ 이전 페이지
+        </button>
+        <div class="text-sm font-black text-slate-300">
+          <span id="page-num" class="text-amber-300 text-lg">1</span> / 5
+          <span class="hidden sm:inline text-xs font-normal text-slate-400 ml-2">(키보드 ← / → 또는 스페이스바로 넘기기)</span>
+        </div>
+        <button id="btn-next" type="button" class="px-5 py-3 rounded-2xl bg-gradient-to-r from-sky-500 to-emerald-500 hover:brightness-110 text-slate-950 text-sm font-black shadow-lg active:scale-95 disabled:opacity-35">
+          다음 페이지 ▶
+        </button>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      const slides = Array.from(document.querySelectorAll('.slide-card'));
+      const dots = Array.from(document.querySelectorAll('.tab-dot'));
+      const btnPrev = document.getElementById('btn-prev');
+      const btnNext = document.getElementById('btn-next');
+      const pageNum = document.getElementById('page-num');
+      let cur = 0;
+
+      function show(idx) {
+        cur = Math.max(0, Math.min(slides.length - 1, idx));
+        slides.forEach((el, i) => el.classList.toggle('active', i === cur));
+        dots.forEach((d, i) => {
+          d.className = i === cur
+            ? 'tab-dot px-3 py-1.5 rounded-xl font-black transition bg-amber-400 text-slate-950 shadow'
+            : 'tab-dot px-3 py-1.5 rounded-xl font-bold transition text-slate-300 hover:bg-slate-800';
+        });
+        pageNum.textContent = String(cur + 1);
+        btnPrev.disabled = cur === 0;
+        btnNext.textContent = cur === slides.length - 1 ? '🏠 1페이지로' : '다음 페이지 ▶';
+      }
+
+      btnPrev.onclick = () => show(cur - 1);
+      btnNext.onclick = () => show(cur === slides.length - 1 ? 0 : cur + 1);
+      dots.forEach((d) => { d.onclick = () => show(Number(d.dataset.go)); });
+
+      document.getElementById('btn-fullscreen').onclick = () => {
+        if (!document.fullscreenElement) {
+          document.documentElement.requestFullscreen?.().catch(() => {});
+        } else {
+          document.exitFullscreen?.().catch(() => {});
+        }
+      };
+
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') { e.preventDefault(); show(cur < slides.length - 1 ? cur + 1 : cur); }
+        else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); show(cur - 1); }
+        else if (e.key >= '1' && e.key <= '5') { show(Number(e.key) - 1); }
+        else if (e.key.toLowerCase() === 'f') { document.getElementById('btn-fullscreen').click(); }
+      });
+
+      // 모바일/태블릿 좌우 스와이프 지원
+      let touchX = 0;
+      window.addEventListener('touchstart', (e) => { touchX = e.touches[0].clientX; }, { passive: true });
+      window.addEventListener('touchend', (e) => {
+        const dx = e.changedTouches[0].clientX - touchX;
+        if (Math.abs(dx) > 60) {
+          if (dx < 0 && cur < slides.length - 1) show(cur + 1);
+          else if (dx > 0 && cur > 0) show(cur - 1);
+        }
+      }, { passive: true });
+
+      show(0);
+    })();
+  </script>
+</body>
+</html>
